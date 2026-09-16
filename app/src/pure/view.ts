@@ -9,14 +9,11 @@
 //
 // So: which face, here, under test. What colour a `n3` is, in the stylesheet.
 
-import type { Cell, Game, Status } from "./types";
+import type { Cell, Face, Game, Status } from "./types";
 
-export interface Face {
-  /** The character in the cell. Empty for an unopened or empty one. */
-  readonly text: string;
-  /** The class the stylesheet keys off. Never carries a colour itself. */
-  readonly kind: string;
-}
+// Face is defined in pure/schemas.ts with the rest of the shapes, so the
+// renderer validates against the same definition the type comes from.
+export type { Face };
 
 const HIDDEN: Face = { text: "", kind: "hidden" };
 const FLAG: Face = { text: "⚑", kind: "flagged" };

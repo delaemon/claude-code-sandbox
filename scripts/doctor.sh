@@ -81,7 +81,7 @@ if [ $? -ne 0 ]; then
   bad "config.mjs --github-output failed: $cfg_out"
 else
   missing=""
-  for key in app_dir app_install app_typecheck app_test app_smoke clock_boundary mutants; do
+  for key in app_dir app_install app_typecheck app_test app_smoke spec_dir clock_boundary mutants; do
     printf '%s\n' "$cfg_out" | grep -q "^$key=" || missing="$missing $key"
   done
   if [ -n "$missing" ]; then
@@ -582,6 +582,30 @@ case "$ec_status" in
   *)
     bad "an app command exiting 3 reported as $ec_status — a dead suite reads as a check that never ran" ;;
 esac
+
+# A property-based test over a generator that produced nothing is green in every
+# library there is: the law is never evaluated and the suite says so by saying
+# nothing. Same for a schema that accepts everything -- it validates every value
+# it is ever handed. Both are this repository's one rule wearing a different hat,
+# and both are invisible in an exit code.
+#
+# Driven both ways against evals/fixtures/spec, whose command writes whatever run
+# report FIXTURE_CASES asks for. A check only ever seen to fail says nothing
+# about what it would have said otherwise -- ledger row 15 is a comparison that
+# passed because everything in it was equally broken.
+sp_good=$(HARNESS_CONFIG=evals/fixtures/spec/harness.config.json FIXTURE_CASES=200 \
+  node "$repo/scripts/spec-gate.mjs" 2>&1)
+sp_good_status=$?
+sp_bad=$(HARNESS_CONFIG=evals/fixtures/spec/harness.config.json FIXTURE_CASES=0 \
+  node "$repo/scripts/spec-gate.mjs" 2>&1)
+sp_bad_status=$?
+if [ $sp_good_status -ne 0 ]; then
+  bad "the spec fixture fails even with real case counts — the probe is inert: $(printf '%s' "$sp_good" | head -1)"
+elif [ $sp_bad_status -eq 1 ]; then
+  ok "a property that evaluated no cases is a failed gate, not a law that held"
+else
+  bad "a property reporting zero cases exited $sp_bad_status — a law nobody asked reads as one that held"
+fi
 
 echo
 echo "agents and commands"

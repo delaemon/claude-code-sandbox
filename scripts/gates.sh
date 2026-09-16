@@ -123,6 +123,12 @@ app_gate() {
 # ── the fast tier: what an edit can break, in a couple of seconds ────────────
 app_gate "typecheck"      "$APP_TYPECHECK"
 app_gate "tests"          "$APP_TEST"
+# The specification, executed: every requirement traced to a property that ran,
+# every property traced back to a requirement, and no law reported as holding on
+# zero generated cases. It runs the property command itself rather than reading
+# a report the tests gate left behind -- numbers from a run made before the
+# change under test is ledger row 32.
+run "spec"                node scripts/spec-gate.mjs
 run "clock boundary"      node scripts/clock-boundary.mjs
 run "ci trigger"          node scripts/ci-trigger.mjs
 run "agent contract"      node scripts/agent-contract.mjs

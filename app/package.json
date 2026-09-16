@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "properties": "vitest run tests/properties.test.ts"
   },
   "devDependencies": {
     "typescript": "~5.6.3",

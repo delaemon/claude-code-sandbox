@@ -1,0 +1,16 @@
+{
+  "$comment": [
+    "One requirement, traced to one property and one schema. What varies is the",
+    "run report the fixture's command writes, not this file."
+  ],
+  "subject": "fixture",
+  "requirements": [
+    {
+      "id": "R-FIXTURE",
+      "requirement": "Something a person asked for.",
+      "spec": "The same thing, said precisely enough to argue about.",
+      "schemas": ["Thing"],
+      "properties": ["the-fixture-law"]
+    }
+  ]
+}

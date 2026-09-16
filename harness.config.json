@@ -42,6 +42,24 @@
     ],
     "compactAt": 400000
   },
+  "spec": {
+    "$comment": [
+      "Where the requirements live, and how to execute them.",
+      "",
+      "scripts/spec-gate.mjs deletes `report`, runs `properties` inside the",
+      "application directory with SPEC_REPORT pointing at it, and requires it",
+      "back -- so a gate can never read numbers from a run made before the",
+      "change under test. With `dir` null the gate reports exit 3, did not run.",
+      "",
+      "`minCases` is the floor under how many generated cases a property has to",
+      "have evaluated. Zero cases is how a property-based test passes without",
+      "testing anything, and it is indistinguishable from a law that held."
+    ],
+    "dir": "spec",
+    "properties": "npm run properties",
+    "report": "audit_log/.spec-report.json",
+    "minCases": 50
+  },
   "app": {
     "dir": "app",
     "install": "npm ci",

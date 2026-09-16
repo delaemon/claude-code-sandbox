@@ -71,6 +71,29 @@ jobs:
         working-directory: ${{ steps.cfg.outputs.app_dir }}
         run: ${{ steps.cfg.outputs.app_test }}
 
+      # The specification, executed. Every requirement in spec/ names the
+      # properties that hold when it is met, and this asserts each one ran, held,
+      # and evaluated more than a floor of generated cases -- a property-based
+      # test over an empty generator is green in every library there is, and so is
+      # a schema that accepts everything. It runs the property command itself
+      # rather than reading numbers the Test step left behind.
+      - name: Spec
+        if: steps.cfg.outputs.spec_dir != ''
+        run: node scripts/spec-gate.mjs
+
+      # Configured but not run is not a pass, the same way the smoke check says
+      # it. A spec directory with no application to run it against leaves the step
+      # above skipped, and a skipped step is a grey tick beside the green ones.
+      - name: No specification configured
+        if: steps.cfg.outputs.spec_dir == ''
+        run: |
+          {
+            echo "### The specification did not run"
+            echo
+            echo 'harness.config.json has no `spec.dir`, or no `app.dir` to run it'
+            echo 'against, so no requirement was checked against anything executable.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       # The unit suite cannot reach the shell -- the clock boundary puts every
       # untestable thing in one file by design, and nothing was opening it. The
       # browser is what found a fresh ten-mine game reporting zero mines left,

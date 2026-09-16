@@ -1,0 +1,28 @@
+{
+  "$comment": [
+    "A fixture, not an application. It exists so the rule that a property which",
+    "evaluated no cases is a FAILED gate -- not a law that held -- can be",
+    "exercised on a machine where the real suite is green.",
+    "",
+    "`app/report.mjs` writes whatever run report FIXTURE_CASES asks for, so the",
+    "same fixture drives both halves of the claim: a report with real numbers",
+    "must pass, and the same report with zero cases must fail. A check only seen",
+    "to fail proves nothing about what it would have said otherwise."
+  ],
+  "git": { "baseBranch": "agentic-ai-harness-v2" },
+  "app": {
+    "dir": "evals/fixtures/spec/app",
+    "install": "true",
+    "typecheck": "true",
+    "test": "true",
+    "testReportsFailures": "this regex matches nothing"
+  },
+  "spec": {
+    "dir": "evals/fixtures/spec/spec",
+    "properties": "node report.mjs",
+    "report": "audit_log/.spec-fixture-report.json",
+    "minCases": 50
+  },
+  "clockBoundary": { "enabled": false, "srcDir": null },
+  "mutants": []
+}

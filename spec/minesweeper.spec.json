@@ -1,0 +1,97 @@
+{
+  "$comment": [
+    "What the application is required to do, in a form something can execute.",
+    "",
+    "`requirement` is what was asked for. `spec` is the same thing said",
+    "precisely. `properties` are the laws that hold when it is met, and",
+    "scripts/spec-gate.mjs refuses a requirement whose properties did not run --",
+    "a requirement attached to nothing executable is a wish with an id."
+  ],
+  "subject": "minesweeper",
+  "requirements": [
+    {
+      "id": "R-BOARD-GEOMETRY",
+      "requirement": "Each covered cell tells the player how many mines are next to it, counting all eight directions.",
+      "spec": "Cells are row-major: index = y * width + x. cell.adjacent equals the number of mined cells among the up-to-eight neighbours clipped to the board, and is counted for mined cells too.",
+      "schemas": ["Dimensions", "Board"],
+      "properties": ["board-is-row-major", "adjacency-counts-mined-neighbours"]
+    },
+    {
+      "id": "R-BOARD-MINES",
+      "requirement": "A board laid with n mines holds exactly n, and a board it cannot lay honestly is refused rather than quietly shrunk.",
+      "spec": "createBoard(w, h, idx) has exactly |set(idx)| mined cells when every index is in range, and throws RangeError when any is not, or when either dimension is less than one.",
+      "schemas": ["Board", "Cell"],
+      "properties": ["board-holds-exactly-the-mines-given", "board-refuses-an-index-off-the-board"]
+    },
+    {
+      "id": "R-FIRST-CLICK",
+      "requirement": "The first click never ends the game, and opens a region rather than a single number.",
+      "spec": "pickMines(dims, n, rng, safe) returns n distinct indices in [0, w*h), never including safe; and when w*h - |safe and its neighbours| >= n, none of safe's neighbours either.",
+      "schemas": ["Dimensions"],
+      "properties": ["mines-fit-and-are-distinct", "first-click-is-never-a-mine"]
+    },
+    {
+      "id": "R-REVEAL-FLOOD",
+      "requirement": "Clicking a cell with nothing beside it opens the whole blank area, not one square at a time.",
+      "spec": "After reveal on a cell with adjacent === 0, every cell reachable from it through cells with adjacent === 0 is revealed, together with the border of numbered cells around that region.",
+      "schemas": ["Game", "Board"],
+      "properties": ["an-empty-cell-opens-its-whole-region"]
+    },
+    {
+      "id": "R-REVEAL-MONOTONE",
+      "requirement": "Nothing a player does closes a cell that was already open.",
+      "spec": "For any reveal or toggleFlag, the set of revealed indices afterwards is a superset of the set before.",
+      "schemas": ["Game"],
+      "properties": ["revealing-never-closes-a-cell"]
+    },
+    {
+      "id": "R-FLAG-PROTECTS",
+      "requirement": "A flag records the player's belief that a cell is dangerous, and clicking a flagged cell must not open it.",
+      "spec": "reveal(g, x, y) === g when the cell at (x, y) is flagged, including through a flood fill that reaches it; and toggleFlag applied twice to a hidden cell returns a game deep-equal to the one it was given.",
+      "schemas": ["Game"],
+      "properties": ["a-flagged-cell-cannot-be-revealed", "flagging-is-its-own-inverse"]
+    },
+    {
+      "id": "R-PURE-RULES",
+      "requirement": "A move produces a new game rather than editing the one on screen.",
+      "spec": "reveal and toggleFlag leave their argument structurally unchanged. The renderer compares the game it was last given against the one it is given now, so an in-place update renders as no change at all.",
+      "schemas": ["Game"],
+      "properties": ["rules-never-mutate-the-game-given"]
+    },
+    {
+      "id": "R-LOSS",
+      "requirement": "The game ends when, and only when, the player opens a mine.",
+      "spec": "game.status === \"lost\" if and only if some cell with mine === true has state === \"revealed\".",
+      "schemas": ["Game"],
+      "properties": ["lost-exactly-when-a-mine-is-revealed"]
+    },
+    {
+      "id": "R-WIN",
+      "requirement": "The game is won when every cell that is not a mine has been opened, and not a move before.",
+      "spec": "status === \"won\" implies every cell with mine === false has state \"revealed\"; and on any board holding at least one safe cell, every safe cell being revealed implies status === \"won\".",
+      "schemas": ["Game", "Board"],
+      "properties": ["won-only-when-every-safe-cell-is-open"]
+    },
+    {
+      "id": "R-FACE-FLAG",
+      "requirement": "While the game is running, a flag shows a flag — never what is underneath it.",
+      "spec": "cellFace(cell, \"playing\").kind === \"flagged\" for every flagged cell, whatever cell.mine and cell.adjacent are.",
+      "schemas": ["Cell", "Face"],
+      "properties": ["a-flag-never-shows-what-is-under-it"]
+    },
+    {
+      "id": "R-CLOCK-FORMAT",
+      "requirement": "The timer reads like a timer: one minute and one second is 1:01, not 1:1.",
+      "spec": "formatElapsed(ms) matches /^\\d+:[0-5]\\d$/ for every finite ms, with anything negative or non-finite clamped to 0:00.",
+      "schemas": [],
+      "properties": ["elapsed-always-reads-two-second-digits"]
+    },
+    {
+      "id": "R-SEED",
+      "requirement": "A board worth complaining about can be handed to someone else by its link.",
+      "spec": "parseSeed(\"?seed=\" + n) === n for every whole n in [0, 0xffffffff], and null for anything that is not one — never a coerced number, which would be a silently different board from the one that was linked.",
+      "schemas": [],
+      "properties": ["a-seed-is-honoured-only-when-it-round-trips"]
+    }
+  ]
+}

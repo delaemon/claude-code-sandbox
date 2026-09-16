@@ -21,3 +21,10 @@ __pycache__/
 # the row being read. doctor.sh now asks each hook where it writes and requires
 # git to be ignoring it.
 audit_log/.*
+
+# The property suite's run report. scripts/spec-gate.mjs points SPEC_REPORT at
+# audit_log/, which is already ignored above, but `npm test` run by hand writes
+# it beside the application. A file rewritten by every test run and tracked by
+# git is ledger rows 6 and 25 -- a tree that is never clean, and a loop that
+# commits, runs CI, and provokes the next turn.
+.spec-report.json

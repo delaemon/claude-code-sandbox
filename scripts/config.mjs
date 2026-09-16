@@ -90,9 +90,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     // Empty when unset, so the CI step gates on it and reports did-not-run
     // rather than running an empty command and calling the result a pass.
     app_smoke: dir ? (cfg.app?.smoke ?? "") : "",
-    // Both gates need an application, so neither can be "on" without one --
-    // otherwise a config with a stale clockBoundary block runs a check against
-    // a source tree that is not there.
+    // The spec gate runs the application's property command, so it needs both
+    // an application and a spec. Empty when either is missing, and the CI step
+    // gates on it -- did-not-run rather than a command run against nothing.
+    spec_dir: dir && cfg.spec?.dir ? cfg.spec.dir : "",
+    // These two need an application as well, so neither can be "on" without
+    // one -- otherwise a config with a stale clockBoundary block runs a check
+    // against a source tree that is not there.
     clock_boundary: dir && cfg.clockBoundary?.enabled ? "on" : "off",
     mutants: dir ? String((cfg.mutants ?? []).length) : "0",
   };
