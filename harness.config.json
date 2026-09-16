@@ -141,6 +141,34 @@
       "file": "app/src/pure/view.ts",
       "find": "String(seconds).padStart(2, \"0\")",
       "replace": "String(seconds)"
+    },
+    {
+      "name": "schema-shrugs-at-an-unknown-field",
+      "claim": "a value of last week's shape would validate as this week's, and not one example test would notice",
+      "file": "app/src/spec/schema.ts",
+      "find": "      if (!(key in fields)) issues.push({ path: p === \"\" ? key : `${p}.${key}`, message: \"unexpected field\" });\n",
+      "replace": ""
+    },
+    {
+      "name": "shrinking-leaves-the-schema",
+      "claim": "a reported counterexample would be a value the law was never claimed for, and the example tests are silent about it",
+      "file": "app/src/spec/gen.ts",
+      "find": "        shrink: (v) => base.shrink(v).filter((c) => node.holds(c)),",
+      "replace": "        shrink: (v) => base.shrink(v),"
+    },
+    {
+      "name": "a-seed-past-32-bits-is-accepted",
+      "claim": "a link would lay a different board from the one whose seed was pasted into it",
+      "file": "app/src/pure/rng.ts",
+      "find": "value > 0xffffffff",
+      "replace": "value > 0xffffffffff"
+    },
+    {
+      "name": "a-clock-that-went-backwards-is-not-clamped",
+      "claim": "a laptop waking from sleep would show -1:-3 where the timer goes",
+      "file": "app/src/pure/view.ts",
+      "find": "if (!Number.isFinite(ms) || ms < 0) ms = 0;",
+      "replace": "if (!Number.isFinite(ms)) ms = 0;"
     }
   ]
 }

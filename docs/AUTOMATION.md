@@ -14,7 +14,7 @@ one verdict. And then there was a gap, in three places:
 | gap | what actually happened |
 | --- | --- |
 | running them | a turn ends, nobody ran the gates, CI finds out twenty minutes and a push later — and two of the three engines have no way to run anything on a turn at all |
-| reading them | seventeen results, and the first one you fix is the one that was only failing because of another |
+| reading them | eighteen results, and the first one you fix is the one that was only failing because of another |
 | recording them | `/harden` ends in "add a row to `docs/LEDGER.md`" — a person editing a markdown table, ticking *verified by breaking* on their own authority |
 
 Each is small. Each is the kind of step that gets skipped precisely when things
@@ -82,7 +82,7 @@ already had:
   verdict, so the fingerprint of what was checked is stored beside the result.
 
 And one rule that is not a row: **it never says green.** The fast tier asks
-six questions of seventeen, and the line it returns names the eleven it did not
+seven questions of eighteen, and the line it returns names the eleven it did not
 ask. A subset reporting "all gates pass" is precisely the failure this
 repository exists to refuse.
 
@@ -163,7 +163,7 @@ write and verifies nothing.
 | --- | --- | --- | --- |
 | `--fast` | 6 | ~2s | every stop, or every commit. What an edit can break. |
 | `--quick` | 11 | ~20s | no browser, no mutants, no eval replay. A sanity check mid-work. |
-| (none) | 17 | ~2m | before pushing. The only tier allowed to say *all gates pass*. |
+| (none) | 18 | ~2m | before pushing. The only tier allowed to say *all gates pass*. |
 
 A tier always names what it skipped. `gates.sh --fast` says
 `every gate in this tier passes` and lists the rest — never `all gates pass`.
@@ -175,7 +175,7 @@ is written, a row is recorded — and the list of checks only ever gets longer,
 because no force in the loop points the other way. Seventeen gates cost about
 two minutes on every full run and a couple of seconds on every turn, and until
 `scripts/yield.mjs` existed there was nothing that could say which of the
-seventeen had ever repaid that.
+eighteen had ever repaid that.
 
 That matters most when this harness is pointed at somebody else's codebase.
 A gate is written against a failure that happened *here*; whether the same

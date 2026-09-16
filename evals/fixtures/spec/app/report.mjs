@@ -13,5 +13,8 @@ writeFileSync(process.env.SPEC_REPORT, JSON.stringify({
   runner: "evals/fixtures/spec/app/report.mjs",
   seed: 1,
   properties: [{ name: "the-fixture-law", cases, outcome: "held", seed: 1, shrinks: 0 }],
-  schemas: [{ name: "Thing", cases, rejections: cases > 0 ? cases : 0 }],
+  // The schema numbers stay healthy whatever FIXTURE_CASES says, so the one
+  // thing this fixture varies is how many cases the property evaluated. A probe
+  // that changes two things at once cannot say which of them the gate noticed.
+  schemas: [{ name: "Thing", cases: 200, rejections: 200 }],
 }, null, 2) + "\n");

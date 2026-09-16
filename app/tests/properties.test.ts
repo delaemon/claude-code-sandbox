@@ -18,8 +18,21 @@
 
 import { afterAll, describe, expect, it } from "vitest";
 
-import { arbitrary, mapped, type Arb } from "../src/spec/gen";
-import { array, bool, int, num, object, str, type Infer } from "../src/spec/schema";
+import { arbitrary, mapped, rngFrom, type Arb } from "../src/spec/gen";
+import {
+  array,
+  bool,
+  enumOf,
+  int,
+  num,
+  object,
+  refine,
+  str,
+  union,
+  validate,
+  type AnySchema,
+  type Infer,
+} from "../src/spec/schema";
 import { checkSchema, forAll, report } from "../src/spec/property";
 import {
   BoardSchema,
@@ -401,9 +414,14 @@ describe("R-SEED", () => {
   it("a-seed-is-honoured-only-when-it-round-trips", () => {
     // The generator alphabet contains digits, so a fair share of these draws
     // are seeds and the rest are the junk a URL actually arrives with.
-    const seedSchema = object({ seed: int(0, 0xffffffff), typed: str(0, 8) });
+    const seedSchema = object({ seed: int(0, 0xffffffff), typed: str(0, 8), past: int(1, 1_000_000) });
     forAll("a-seed-is-honoured-only-when-it-round-trips", arbitrary(seedSchema), (drawn) => {
       expect(parseSeed(`?seed=${drawn.seed}`)).toBe(drawn.seed);
+
+      // A seed past the 32 bits mulberry32 takes is refused, not truncated.
+      // The generated junk below is short, so it would almost never reach this
+      // edge on its own -- and an edge nothing draws is an edge untested.
+      expect(parseSeed(`?seed=${0x1_0000_0000 + drawn.past}`)).toBeNull();
 
       // Anything else is either refused or is exactly the number it reads as.
       // A coerced seed would be a silently different board from the one whose
@@ -414,6 +432,105 @@ describe("R-SEED", () => {
         expect(got).toBeGreaterThanOrEqual(0);
         expect(got).toBeLessThanOrEqual(0xffffffff);
       }
+    });
+  });
+});
+
+// ── the kernel's own laws (spec/kernel.spec.json) ───────────────────────────
+//
+// app/src/spec/ is what everything above is checked with, so it is checked too.
+// These live in this file rather than beside the kernel because the run report
+// is one module-level record and vitest gives every test file its own worker:
+// split in two, the gate would read whichever half landed last as the whole run.
+//
+// Two of them catch a mutant no example test here notices -- a validator that
+// shrugs at an undeclared field, and a shrinker that leaves the schema on its
+// way to a smaller counterexample. Both are silent everywhere else.
+
+/** A refinement no type can express, for the shrinking law to have teeth. */
+const EvenSchema = refine(int(0, 100), "an even number", (n) => n % 2 === 0);
+
+const SAMPLES: readonly AnySchema[] = [
+  CellSchema,
+  DimensionsSchema,
+  FaceSchema,
+  EvenSchema,
+  array(EvenSchema, 0, 6),
+  object({ left: EvenSchema, right: union(int(0, 9), enumOf("none")) }),
+  RecipeSchema,
+];
+
+const DrawSchema = object({
+  which: int(0, SAMPLES.length - 1),
+  seed: int(1, 0x3fff_ffff),
+  size: int(0, 16),
+});
+
+describe("R-KERNEL-CLOSED", () => {
+  it("an-object-schema-refuses-a-shape-it-does-not-know", () => {
+    const shapes = object({ cell: CellSchema, dims: DimensionsSchema, face: FaceSchema });
+    forAll("an-object-schema-refuses-a-shape-it-does-not-know", arbitrary(shapes), (drawn) => {
+      const cases: [AnySchema, Record<string, unknown>][] = [
+        [CellSchema, drawn.cell],
+        [DimensionsSchema, drawn.dims],
+        [FaceSchema, drawn.face],
+      ];
+      for (const [schema, value] of cases) {
+        expect(validate(schema, value).ok).toBe(true);
+        expect(validate(schema, { ...value, __surprise: 1 }).ok).toBe(false);
+        for (const key of Object.keys(value)) {
+          const without: Record<string, unknown> = { ...value };
+          delete without[key];
+          expect(validate(schema, without).ok).toBe(false);
+        }
+      }
+    });
+  });
+});
+
+describe("R-KERNEL-DRAWS-VALID", () => {
+  it("a-generator-only-draws-values-its-schema-accepts", () => {
+    forAll("a-generator-only-draws-values-its-schema-accepts", arbitrary(DrawSchema), (drawn) => {
+      const schema = SAMPLES[drawn.which];
+      const value = arbitrary(schema).sample(rngFrom(drawn.seed), drawn.size);
+      const checked = validate(schema, value);
+      if (!checked.ok) {
+        throw new Error(
+          `sample ${drawn.which} drew ${JSON.stringify(value)}, which its own schema refuses: ` +
+            checked.issues.map((issue) => `${issue.path || "value"} ${issue.message}`).join("; "),
+        );
+      }
+    });
+  });
+});
+
+describe("R-KERNEL-SHRINKS-IN-DOMAIN", () => {
+  it("shrinking-stays-inside-the-schema", () => {
+    forAll("shrinking-stays-inside-the-schema", arbitrary(DrawSchema), (drawn) => {
+      const schema = SAMPLES[drawn.which];
+      const arb = arbitrary(schema);
+      const value = arb.sample(rngFrom(drawn.seed), drawn.size);
+      for (const candidate of arb.shrink(value)) {
+        // Outside the schema, and the counterexample reported is one the law
+        // was never claimed for.
+        expect(validate(schema, candidate).ok).toBe(true);
+        // Equal to what it is shrinking, and the search never terminates.
+        expect(JSON.stringify(candidate)).not.toBe(JSON.stringify(value));
+      }
+    });
+  });
+});
+
+describe("R-KERNEL-NO-VACUOUS-PASS", () => {
+  it("a-law-with-no-cases-is-refused", () => {
+    forAll("a-law-with-no-cases-is-refused", arbitrary(object({ runs: int(-5, 0) })), (drawn) => {
+      // The names below are never recorded: both throw before anything reaches
+      // the report. If either stopped throwing, the run would carry a property
+      // no requirement names, and the spec gate would say so.
+      expect(() => forAll("never-recorded", arbitrary(bool()), () => true, { runs: drawn.runs }))
+        .toThrow(/cases/);
+      expect(() => checkSchema("NeverRecorded", CellSchema, arbitrary(CellSchema), { runs: drawn.runs }))
+        .toThrow();
     });
   });
 });

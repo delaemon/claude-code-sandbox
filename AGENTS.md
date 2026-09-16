@@ -31,10 +31,12 @@ to avoid here.
 | `harness.config.json` | The only file that knows what this harness is pointed at. |
 | `AGENTS.md` | This file. The contract every engine reads. |
 | `app/` | The application the harness is pointed at. A pure core, and one shell file holding every clock, random source and DOM call. |
+| `spec/` | The requirements, in a form something executes. Each names the schemas it constrains and the laws that hold when it is met. |
 | `scripts/` | The gates. `gates.sh` runs them all and gives one verdict; `autopilot.mjs` says which to fix first; `learn.mjs` records what was learned. |
 | `evals/` | Replays the failures in `docs/LEDGER.md` against the checks that claim to catch them. |
 | `docs/LEDGER.md` | Every failure this harness has had, and the check that catches it now. |
 | `docs/ENGINES.md` | How each agent engine is wired to this contract, and what is not shared. |
+| `docs/NEUROSYMBOLIC.md` | Which half of this is a language model and which half decides, and what that is and is not worth. |
 | `docs/AUTOMATION.md` | The loop: what runs the gates, what reads them, what records the result. |
 | `docs/worklog/` | `CONTRACT.md`, what parallel agents must agree on before they start, and one log per run. |
 | `audit_log/` | Redacted transcripts of every agent run, and what each session spent. |
@@ -69,6 +71,53 @@ exited 0: the suite died and the gates passed. Ledger row 38.
 `app.smoke` is the exception, and a deliberate one: it is a script written
 against this contract, living in this repository, and its exit 3 (no browser
 driver here) is passed through.
+
+## Specifying before implementing
+
+**A requirement that nothing executes is a wish with an identifier.** So a
+requirement lives in `spec/*.spec.json` as a record: what someone asked for, the
+same thing said precisely, the schemas it constrains, and the properties that
+hold when it is met. `scripts/spec-gate.mjs` runs the application's property
+command and compares the two lists in **both** directions — a requirement whose
+property did not run, and a property no requirement names.
+
+The order of work is requirement, then schema, then type, then logic, then law:
+
+```
+spec/*.spec.json  →  schemas.ts  →  types.ts (Infer<>)  →  the code  →  properties
+```
+
+**The schema is the definition and the type is read out of it.** An `interface`
+for the compiler and a hand-written guard for the boundary are two definitions
+of one shape, kept in step by hand until someone is in a hurry. `Infer<typeof
+CellSchema>` leaves nothing to keep in step. Refinements carry what a type
+cannot say — "`cells` is exactly width * height long" — which is where the
+invariants a bug breaks first actually live.
+
+**Generators come from the schema, not from the test.** `arbitrary(schema)`
+returns an `Arb<Infer<S>>`, so the values a law is tested on are the inhabitants
+of the type under test rather than the cases someone thought of. Change the
+schema and the inputs change with it.
+
+**And the vacuity is what the gate is really for.** A `forAll` over an empty
+generator is green. A filter nothing survives is green. `{ runs: 0 }` is green.
+A schema of `unknown` validates everything it is handed. In every library there
+is, a law that was never evaluated and a law that held produce the same output —
+which is this file's one rule in a costume. So the run report carries case
+counts and rejection counts, the gate puts a floor under both, and rows 51 to 54
+of `docs/LEDGER.md` are the four ways it has been seen to matter.
+
+Two rules follow, and neither is negotiable when adding to `spec/`:
+
+- **A law must not restate the implementation.** `cell.adjacent ===
+  countUsingTheSameHelper(...)` is an identity: it holds exactly as well when
+  the helper is wrong. Write the expected value out again, from the definition.
+- **A property is not a second name for an example test.** If no plausible bug
+  would falsify it on generated input, it is decoration — add a mutant and find
+  out, the same way `app/tests/` is held to.
+
+`docs/NEUROSYMBOLIC.md` is the long version, including what this deliberately
+does not claim.
 
 ## Pointing it at an application
 
@@ -112,9 +161,9 @@ never prints "all gates pass".
 
 | | gates | takes |
 | --- | --- | --- |
-| `gates.sh --fast` | 6 | ~2s — what an edit can break |
-| `gates.sh --quick` | 11 | ~20s |
-| `gates.sh` | 17 | ~2m — the only tier allowed to say *all gates pass* |
+| `gates.sh --fast` | 7 | ~4s — what an edit can break |
+| `gates.sh --quick` | 12 | ~20s |
+| `gates.sh` | 18 | ~2m — the only tier allowed to say *all gates pass* |
 
 `node scripts/autopilot.mjs` turns a failing run into a work order: the failures
 ordered by **what causes what**, with the evidence pulled out of each gate's own
@@ -142,6 +191,11 @@ Several gates are about the harness rather than the application:
   unreplayed until this existed.
 - **`scripts/learn-check.sh`** exercises `learn.mjs`'s refusal path, which is
   the half that matters and the half least likely to run on its own.
+- **`scripts/spec-gate.mjs`** asserts every requirement in `spec/` is traced to
+  a property that ran, and refuses a property reported as holding on too few
+  generated cases — zero included. It runs the property command itself rather
+  than reading a report the tests gate left behind: numbers from a run made
+  before the change under test is ledger row 32.
 - **`scripts/agent-contract.mjs`** asserts every engine still reads this file.
 - **`scripts/ci-parity.mjs`** asserts CI runs every gate `gates.sh` runs.
   They are two hand-maintained lists of the same questions and nothing

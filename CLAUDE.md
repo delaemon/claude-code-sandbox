@@ -36,7 +36,7 @@ a check cannot hold:
 - `gate-stop.sh` (Stop) runs the **fast** gate tier and returns the work order
   through `additionalContext`. It also **exits 0 on every path**, stays silent
   when the working tree and HEAD are unchanged since its last verdict, and
-  never says green — the fast tier asks six questions of seventeen, and the line
+  never says green — the fast tier asks seven questions of eighteen, and the line
   names the eleven it did not ask.
 - `record-subagent.sh` (SubagentStop) writes to `audit_log/subagents.jsonl`. It
   records the payload's **known fields by value and the rest by name only**: the

@@ -1,0 +1,45 @@
+{
+  "$comment": [
+    "The kernel has requirements too.",
+    "",
+    "app/src/spec/ is what the rest of this is checked with: the schema that the",
+    "types are read out of, the generators the laws are tested on, and the runner",
+    "that decides whether a law held. Untested code deciding whether tested code",
+    "can be trusted is the shape scripts/eval-runner.sh exists for, one level up.",
+    "",
+    "Two of these catch a mutant nothing else does. A validator that shrugs at a",
+    "field it has never heard of, and a shrinker that walks out of the schema on",
+    "its way to a smaller counterexample, both leave every example test green."
+  ],
+  "subject": "kernel",
+  "requirements": [
+    {
+      "id": "R-KERNEL-CLOSED",
+      "requirement": "A value of last week's shape must not pass as this week's.",
+      "spec": "An object schema refuses a value carrying a field it does not declare, and refuses one missing a field it does. Neither is reported as valid-with-a-note.",
+      "schemas": [],
+      "properties": ["an-object-schema-refuses-a-shape-it-does-not-know"]
+    },
+    {
+      "id": "R-KERNEL-DRAWS-VALID",
+      "requirement": "The values a law is tested on have to be values of the type it is a law about.",
+      "spec": "For every schema, every value arbitrary(schema) draws validates against that same schema -- across objects, arrays, unions and refinements.",
+      "schemas": [],
+      "properties": ["a-generator-only-draws-values-its-schema-accepts"]
+    },
+    {
+      "id": "R-KERNEL-SHRINKS-IN-DOMAIN",
+      "requirement": "A reported counterexample has to be a value the law was actually claimed for.",
+      "spec": "Every candidate a shrinker offers validates against the schema it came from, and differs from the value it is shrinking -- otherwise the search reports a counterexample outside the domain, or does not terminate.",
+      "schemas": [],
+      "properties": ["shrinking-stays-inside-the-schema"]
+    },
+    {
+      "id": "R-KERNEL-NO-VACUOUS-PASS",
+      "requirement": "A law that was never evaluated must not report as a law that held.",
+      "spec": "forAll and checkSchema throw when asked for fewer than one case, rather than recording an outcome. A property-based test over an empty generator is green in every library there is.",
+      "schemas": [],
+      "properties": ["a-law-with-no-cases-is-refused"]
+    }
+  ]
+}

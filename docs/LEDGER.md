@@ -73,6 +73,10 @@ happening again.
 | 48 | gates.sh and the CI workflow are two hand-maintained lists of the same questions, and nothing compared them — so a gate could exist locally and never run in CI. Two did: the audit-log tests and the usage-churn check, neither of which had a step at all | `scripts/ci-parity.mjs` | yes |
 | 49 | Nothing recorded what each gate did, so seventeen checks could only grow: every failure added one, no run ever said which had caught anything, and a gate that had never bitten cost time on every run with nothing saying so | `a gates run records what each gate did` | yes |
 | 50 | doctor.sh drives gates.sh against a fixture to test the runner, and those runs landed in the real gate record — the tests gate showed nine failures that were a fixture failing on purpose, and yield.mjs read them as a gate catching something | `a gates run against a fixture is not recorded` | yes |
+| 51 | A requirement could name a property that no longer ran -- skipped, renamed, or left out of the suite -- and the specification still read as satisfied, because nothing compared what the spec claims against what the run did | `scripts/spec-gate.mjs` | yes |
+| 52 | A property-based test that evaluated zero cases reported as a law that held. An empty generator, a filter nothing survives or a run count left at 0 never calls the law, and every library there is reports that as green | `a property that evaluated no cases is a failed gate, not a law that held` | yes |
+| 53 | A schema that accepted anything passed every round-trip test written against it: generating from it and validating back only asks whether valid values are valid, which is true of a validator that refuses nothing | `scripts/spec-gate.mjs` | yes |
+| 54 | The property suite exited 0 having written no run report, and the gate had nothing to read. A suite whose files were never collected exits 0 too, so the exit code alone cannot tell a run that passed from a run that did not happen | `scripts/spec-gate.mjs` | yes |
 
 ## Closed since, and how
 

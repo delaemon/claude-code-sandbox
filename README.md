@@ -55,13 +55,16 @@ Everything project-specific lives in `harness.config.json`:
             "typecheck": "npm run typecheck", "test": "npm test",
             "smoke": "node smoke.mjs",
             "testReportsFailures": "Tests\\s+\\d+\\s+failed" },
+  "spec": { "dir": "spec", "properties": "npm run properties",
+            "report": "audit_log/.spec-report.json", "minCases": 50 },
   "clockBoundary": { "enabled": false, "srcDir": null, "allowedFile": "main.ts",
                      "forbidden": ["Date.now", "setTimeout", "Math.random"] },
   "mutants": []
 }
 ```
 
-Set `app.dir` and the application gates turn on. Nothing else needs editing:
+Set `app.dir` and the application gates turn on; set `spec.dir` and every
+requirement is checked against what the property run actually did. Nothing else needs editing:
 the hooks, `scripts/`, and `.github/workflows/ci.yml` all read this file, so
 there is no directory name hardcoded anywhere for the next project to find.
 
@@ -82,12 +85,14 @@ rather than as a pass.
 | --- | --- |
 | `harness.config.json` | The only file that knows what this harness is pointed at. |
 | `app/` | The application it is pointed at — a pure core, and one shell file holding every clock, random source and DOM call. |
+| `spec/` | The requirements, in a form something executes: each names the schemas it constrains and the laws that hold when it is met. |
 | `.claude/` | Hooks, agents, slash commands, settings. Survives a VM reclaim. |
 | `scripts/` | The gates. Each is runnable on its own; `gates.sh` runs them all. |
 | `evals/` | Replays every failure in `docs/LEDGER.md` and checks it is still caught. |
 | `audit_log/` | Subagent transcripts, redacted, plus per-session token usage. |
 | `docs/LEDGER.md` | Every failure this harness has had, paired with the check that catches it now. |
 | `docs/AUTOMATION.md` | The loop: what runs the gates, what reads them, and what records what they found. |
+| `docs/NEUROSYMBOLIC.md` | Which half of this is a language model and which half decides — and what that is, and is not, worth. |
 | `docs/worklog/` | What agents must agree on before they start, and one log per run. |
 | `.github/workflows/ci.yml` | The same gates, in a third environment. |
 
@@ -96,6 +101,7 @@ rather than as a pass.
 | Gate | Asks |
 | --- | --- |
 | typecheck, tests | the ordinary ones — *needs `app.dir`* |
+| `spec-gate.mjs` | is every requirement traced to a law that ran, and did any of them run on zero cases? — *needs `spec.dir`* |
 | `smoke.mjs` | does the application work in a browser, where the unit suite cannot look? — *needs `app.smoke`* |
 | `clock-boundary.mjs` | has a named class of call escaped the one file allowed to make it? — *opt-in* |
 | `mutate.mjs` | if the code were wrong, would the suite notice? — *needs mutants* |
@@ -123,9 +129,44 @@ Three tiers, and **a tier always names what it did not ask**:
 
 | | gates | takes |
 | --- | --- | --- |
-| `gates.sh --fast` | 6 | ~2s — what runs on every turn, or at commit time |
-| `gates.sh --quick` | 11 | ~20s |
-| `gates.sh` | 17 | ~2m — the only tier allowed to say *all gates pass* |
+| `gates.sh --fast` | 7 | ~4s — what runs on every turn, or at commit time |
+| `gates.sh --quick` | 12 | ~20s |
+| `gates.sh` | 18 | ~2m — the only tier allowed to say *all gates pass* |
+
+## Requirements, then types, then code
+
+```
+spec/*.spec.json  →  schemas.ts  →  types.ts (Infer<>)  →  the code  →  properties
+```
+
+A requirement lives in `spec/` as a record — what someone asked for, the same
+thing said precisely, the schemas it constrains, the laws that hold when it is
+met — and `scripts/spec-gate.mjs` runs the laws and compares the two lists both
+ways. A requirement whose property did not run is a failure. So is a property no
+requirement names.
+
+The shapes are defined once. `app/src/pure/schemas.ts` is the definition;
+`types.ts` reads the types out of it with `Infer`, the boundary validates against
+it, and the property suite generates from it. An `interface` for the compiler
+and a hand-written guard for the runtime are two definitions of one shape kept
+in step by hand — here there is nothing to keep in step.
+
+**The thing worth stealing is the floor.** A property-based test over an empty
+generator is green. So is one with `{ runs: 0 }` left in after a debugging
+session, and so is a schema that accepts everything. In every library there is,
+a law that was never evaluated and a law that held produce the same output — the
+one rule above, in a costume. So the run report carries case counts and
+rejection counts, and the gate refuses both vacuities by name.
+
+Two mutants in `harness.config.json` are killed by the properties and by nothing
+else: four example test files stay green while a validator quietly stops
+noticing an undeclared field, and while a shrinker walks out of the schema on
+its way to a smaller counterexample. That is the evidence that the laws earn
+their runtime, and `node scripts/mutate.mjs` re-runs it.
+
+[`docs/NEUROSYMBOLIC.md`](docs/NEUROSYMBOLIC.md) is the long version, including
+what this deliberately does not claim — there is no solver here, and nothing
+derives an implementation from a specification.
 
 ## Three engines, one contract
 
