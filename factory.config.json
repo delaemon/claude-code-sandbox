@@ -1,0 +1,46 @@
+{
+  "$comment": "The only file that knows what the factory is pointed at. Scripts read it; nothing else knows a directory name.",
+  "git": { "baseBranch": "main" },
+  "telemetry": {
+    "endpoint": "http://127.0.0.1:4318",
+    "rawDir": "telemetry/raw",
+    "flatDir": "telemetry/flat"
+  },
+  "app": {
+    "name": "orders",
+    "dir": "apps/orders",
+    "install": "npm ci",
+    "typecheck": "npm run typecheck --workspace apps/orders",
+    "test": "npm test --workspace apps/orders",
+    "contract": "npm run test:contract --workspace apps/orders",
+    "e2e": "npm run test:e2e --workspace apps/orders",
+    "load": "npm run test:load --workspace apps/orders",
+    "testReportsFailures": "# fail [1-9]",
+    "mutants": []
+  },
+  "boundary": {
+    "pureGlobs": ["apps/orders/packages/core/src", "factory/src/router", "factory/src/graph"],
+    "forbidden": ["Date.now", "new Date(", "performance.now", "setTimeout", "setInterval", "Math.random"],
+    "allowedFileSuffixes": [".shell.ts", "main.ts"]
+  },
+  "engines": {
+    "default": "claude-code",
+    "fallbackWithoutKey": "fake",
+    "models": {
+      "planner": "claude-opus-5-5",
+      "implementer": "claude-sonnet-5-5",
+      "reviewer": "claude-opus-5-5",
+      "analyst": "claude-sonnet-5-5",
+      "improvement-planner": "claude-opus-5-5",
+      "triage": "claude-haiku-5-5"
+    },
+    "budgetUsdPerRun": 5
+  },
+  "autonomy": {
+    "$comment": "User decision 2026-12-01: fully autonomous. Green gates + reviewer approve => auto-merge, factory self-changes included. Ask a human only when the router is uncertain or work has failed.",
+    "autoMerge": true,
+    "includeFactoryChanges": true,
+    "maxAttempts": 3,
+    "askBelowConfidence": 0.55
+  }
+}

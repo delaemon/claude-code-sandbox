@@ -1,0 +1,8 @@
+node_modules/
+telemetry/raw/
+telemetry/flat/
+telemetry/*.duckdb
+.factory/
+*.log
+.env
+.env.*

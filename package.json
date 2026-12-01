@@ -1,0 +1,20 @@
+{
+  "name": "software-factory-framework",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/orders/packages/*", "apps/orders/services/*", "apps/orders", "factory"],
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node --test --test-reporter=spec \"factory/test/**/*.test.ts\"",
+    "gates": "node factory/src/gates/cli.ts",
+    "gates:fast": "node factory/src/gates/cli.ts --tier fast",
+    "collector": "node factory/src/telemetry/collector.ts",
+    "analyze": "node factory/src/analyst/cli.ts",
+    "factory": "node factory/src/graph/cli.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@types/node": "^22.20.7"
+  }
+}
