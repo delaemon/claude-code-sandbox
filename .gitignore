@@ -6,3 +6,4 @@ telemetry/*.duckdb
 *.log
 .env
 .env.*
+reports/

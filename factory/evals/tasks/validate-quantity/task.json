@@ -1,0 +1,7 @@
+{
+  "title": "Reject invalid quantities",
+  "prompt": "createOrder in order.ts must throw a RangeError when any line's qty is not a positive integer (0, negative, or fractional). Valid orders behave as before.",
+  "role": "implementer",
+  "workspace": "workspace",
+  "check": "node --test {taskDir}/check.test.ts"
+}

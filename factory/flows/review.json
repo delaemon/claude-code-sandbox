@@ -1,0 +1,20 @@
+{
+  "name": "review",
+  "description": "Existing PR -> sff-verdict comment. gates(full), qa and reviewer all run (so a human sees the whole picture), then the router decides auto|ask. Merging is a deterministic Actions job, not this flow.",
+  "start": "gates",
+  "nodes": {
+    "gates": { "kind": "gates", "tier": "full" },
+    "qa": { "role": "qa", "diff": true },
+    "review": { "role": "reviewer", "diff": true },
+    "route": { "kind": "route" },
+    "post_verdict": { "kind": "action", "action": "post_verdict" },
+    "end": { "kind": "end" }
+  },
+  "edges": [
+    { "from": "gates", "to": "qa", "when": "*" },
+    { "from": "qa", "to": "review", "when": "*" },
+    { "from": "review", "to": "route", "when": "*" },
+    { "from": "route", "to": "post_verdict", "when": "*" },
+    { "from": "post_verdict", "to": "end", "when": "*" }
+  ]
+}

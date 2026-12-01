@@ -1,0 +1,90 @@
+{
+  "$comment": "Shared shapes referenced by the endpoint and message contracts as definitions.json#/<name>.",
+  "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+  "orderId": { "type": "string", "pattern": "^ord_[A-Za-z0-9]+$" },
+  "cents": { "type": "integer", "minimum": 0 },
+  "orderState": { "enum": ["pending", "reserved", "paid", "shipped", "cancelled"] },
+  "cancelReason": { "enum": ["customer", "out_of_stock", "payment_failed"] },
+  "error": {
+    "type": "object",
+    "required": ["error"],
+    "properties": {
+      "error": { "type": "string", "pattern": "^[a-z_]+$" },
+      "message": { "type": "string" },
+      "details": { "type": "array", "items": { "type": "object", "required": ["path", "message"], "additionalProperties": false, "properties": { "path": { "type": "string" }, "message": { "type": "string" } } } },
+      "state": { "$ref": "definitions.json#/orderState" }
+    },
+    "additionalProperties": false
+  },
+  "pricedLine": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["sku", "quantity", "unitPriceCents", "grossCents", "discountCents", "netCents"],
+    "properties": {
+      "sku": { "type": "string", "minLength": 1 },
+      "quantity": { "type": "integer", "minimum": 1, "maximum": 999 },
+      "unitPriceCents": { "$ref": "definitions.json#/cents" },
+      "grossCents": { "$ref": "definitions.json#/cents" },
+      "discountCents": { "$ref": "definitions.json#/cents" },
+      "netCents": { "$ref": "definitions.json#/cents" }
+    }
+  },
+  "transitionRecord": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["from", "to", "reason", "eventId", "attempt", "atMs"],
+    "properties": {
+      "from": { "$ref": "definitions.json#/orderState" },
+      "to": { "$ref": "definitions.json#/orderState" },
+      "reason": { "anyOf": [{ "type": "null" }, { "$ref": "definitions.json#/cancelReason" }] },
+      "eventId": { "$ref": "definitions.json#/id" },
+      "attempt": { "type": "integer", "minimum": 1 },
+      "atMs": { "type": "integer", "minimum": 0 }
+    }
+  },
+  "order": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "customerId", "currency", "lines", "subtotalCents", "discountCents", "taxCents", "totalCents", "state", "cancelReason", "version", "createdAtMs", "updatedAtMs", "history", "transitionReplays"],
+    "properties": {
+      "id": { "$ref": "definitions.json#/orderId" },
+      "customerId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+      "currency": { "const": "USD" },
+      "lines": { "type": "array", "minItems": 1, "maxItems": 20, "items": { "$ref": "definitions.json#/pricedLine" } },
+      "subtotalCents": { "$ref": "definitions.json#/cents" },
+      "discountCents": { "$ref": "definitions.json#/cents" },
+      "taxCents": { "$ref": "definitions.json#/cents" },
+      "totalCents": { "$ref": "definitions.json#/cents" },
+      "state": { "$ref": "definitions.json#/orderState" },
+      "cancelReason": { "anyOf": [{ "type": "null" }, { "$ref": "definitions.json#/cancelReason" }] },
+      "version": { "type": "integer", "minimum": 0 },
+      "createdAtMs": { "type": "integer", "minimum": 0 },
+      "updatedAtMs": { "type": "integer", "minimum": 0 },
+      "history": { "type": "array", "items": { "$ref": "definitions.json#/transitionRecord" } },
+      "transitionReplays": { "type": "integer", "minimum": 0 }
+    }
+  },
+  "orderRequest": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["customerId", "currency", "lines"],
+    "properties": {
+      "customerId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+      "currency": { "const": "USD" },
+      "lines": {
+        "type": "array", "minItems": 1, "maxItems": 20,
+        "items": { "type": "object", "additionalProperties": false, "required": ["sku", "quantity"], "properties": { "sku": { "type": "string", "minLength": 1 }, "quantity": { "type": "integer", "minimum": 1, "maximum": 999 } } }
+      }
+    }
+  },
+  "health": {
+    "type": "object", "additionalProperties": false, "required": ["status", "service"],
+    "properties": { "status": { "const": "ok" }, "service": { "type": "string", "pattern": "^orders-" } }
+  },
+  "traceHeaders": {
+    "type": "object",
+    "required": ["traceparent"],
+    "properties": { "traceparent": { "type": "string", "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$" }, "tracestate": { "type": "string" } },
+    "additionalProperties": false
+  }
+}

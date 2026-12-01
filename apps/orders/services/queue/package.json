@@ -1,0 +1,7 @@
+{
+  "name": "@sff/orders-queue",
+  "private": true,
+  "type": "module",
+  "description": "A tiny HTTP message broker: publish, lease with visibility timeout, ack, nack with backoff, dead-letter after N deliveries.",
+  "scripts": { "start": "node src/main.ts" }
+}

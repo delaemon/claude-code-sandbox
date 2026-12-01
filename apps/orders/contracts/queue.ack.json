@@ -1,0 +1,8 @@
+{
+  "name": "queue.ack", "kind": "http", "service": "queue", "method": "POST", "path": "/leases/:leaseId/ack",
+  "responses": {
+    "200": { "body": { "type": "object", "additionalProperties": false, "required": ["status"], "properties": { "status": { "const": "acked" } } } },
+    "404": { "body": { "$ref": "definitions.json#/error" } }
+  },
+  "examples": { "responses": { "404": [{ "error": "unknown_lease", "message": "lease expired, superseded or never existed" }] } }
+}

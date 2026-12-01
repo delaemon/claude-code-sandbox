@@ -1,0 +1,15 @@
+{
+  "name": "worker.healthz", "kind": "http", "service": "worker", "method": "GET", "path": "/healthz",
+  "responses": {
+    "200": {
+      "body": {
+        "type": "object", "additionalProperties": false, "required": ["status", "service", "outcomes"],
+        "properties": {
+          "status": { "const": "ok" }, "service": { "const": "orders-worker" },
+          "outcomes": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    }
+  },
+  "examples": { "responses": { "200": [{ "status": "ok", "service": "orders-worker", "outcomes": { "reserved": 3 } }] } }
+}

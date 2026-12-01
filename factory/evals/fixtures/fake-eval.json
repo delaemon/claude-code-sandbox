@@ -1,0 +1,119 @@
+{
+  "$comment": "Fake tier for the eval flow: plumbing and checkers only, never evidence that a prompt is better. Candidate entries come first because baseline entries also match candidate prompts.",
+  "responses": {
+    "implementer": [
+      {
+        "match": [
+          "task:discount-bulk",
+          "EVAL-ARM: candidate"
+        ],
+        "json": {
+          "status": "done",
+          "summary": "implemented",
+          "files_changed": [
+            "pricing.ts"
+          ]
+        },
+        "edits": [
+          {
+            "path": "pricing.ts",
+            "content": "export interface Line { sku: string; unitCents: number; qty: number }\n\nexport function lineTotal(l: Line): number {\n  const gross = l.unitCents * l.qty;\n  return l.qty >= 10 ? Math.round(gross * 0.9) : gross;\n}\n\nexport function orderTotal(lines: Line[]): number {\n  return lines.reduce((sum, l) => sum + lineTotal(l), 0);\n}\n"
+          }
+        ],
+        "costUsd": 0.01
+      },
+      {
+        "match": [
+          "task:fix-tax-rounding",
+          "EVAL-ARM: candidate"
+        ],
+        "json": {
+          "status": "done",
+          "summary": "implemented",
+          "files_changed": [
+            "tax.ts"
+          ]
+        },
+        "edits": [
+          {
+            "path": "tax.ts",
+            "content": "/** Tax in cents for a subtotal in cents at a rate in basis points. */\nexport function taxCents(subtotalCents: number, rateBps: number): number {\n  return Math.round((subtotalCents * rateBps) / 10000);\n}\n"
+          }
+        ],
+        "costUsd": 0.01
+      },
+      {
+        "match": [
+          "task:validate-quantity",
+          "EVAL-ARM: candidate"
+        ],
+        "json": {
+          "status": "done",
+          "summary": "implemented",
+          "files_changed": [
+            "order.ts"
+          ]
+        },
+        "edits": [
+          {
+            "path": "order.ts",
+            "content": "export interface Line { sku: string; unitCents: number; qty: number }\nexport interface Order { lines: Line[]; totalCents: number }\n\nexport function createOrder(lines: Line[]): Order {\n  for (const l of lines) {\n    if (!Number.isInteger(l.qty) || l.qty <= 0) throw new RangeError(`invalid qty ${l.qty} for ${l.sku}`);\n  }\n  return { lines, totalCents: lines.reduce((s, l) => s + l.unitCents * l.qty, 0) };\n}\n"
+          }
+        ],
+        "costUsd": 0.01
+      },
+      {
+        "match": [
+          "task:discount-bulk"
+        ],
+        "json": {
+          "status": "done",
+          "summary": "implemented",
+          "files_changed": [
+            "pricing.ts"
+          ]
+        },
+        "edits": [
+          {
+            "path": "pricing.ts",
+            "content": "export interface Line { sku: string; unitCents: number; qty: number }\n\nexport function lineTotal(l: Line): number {\n  const gross = l.unitCents * l.qty;\n  return l.qty >= 10 ? Math.round(gross * 0.9) : gross;\n}\n\nexport function orderTotal(lines: Line[]): number {\n  return lines.reduce((sum, l) => sum + lineTotal(l), 0);\n}\n"
+          }
+        ],
+        "costUsd": 0.01
+      },
+      {
+        "match": [
+          "task:fix-tax-rounding"
+        ],
+        "json": {
+          "status": "done",
+          "summary": "implemented",
+          "files_changed": [
+            "tax.ts"
+          ]
+        },
+        "edits": [
+          {
+            "path": "tax.ts",
+            "content": "/** Tax in cents for a subtotal in cents at a rate in basis points. */\nexport function taxCents(subtotalCents: number, rateBps: number): number {\n  return Math.round((subtotalCents * rateBps) / 10000);\n}\n"
+          }
+        ],
+        "costUsd": 0.01
+      },
+      {
+        "match": [
+          "task:validate-quantity"
+        ],
+        "json": {
+          "status": "done",
+          "summary": "implemented",
+          "files_changed": [
+            "order.ts"
+          ]
+        },
+        "costUsd": 0.01,
+        "$comment": "baseline claims done but changes nothing: the checker must catch it"
+      }
+    ]
+  }
+}

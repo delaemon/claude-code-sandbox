@@ -1,0 +1,7 @@
+{
+  "name": "@sff/orders-core",
+  "private": true,
+  "type": "module",
+  "description": "Pure domain for the orders app: validation, pricing, state machine, idempotency, retry schedule. No clocks, no randomness, no I/O.",
+  "exports": { ".": "./src/index.ts" }
+}

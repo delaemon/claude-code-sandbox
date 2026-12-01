@@ -1,0 +1,44 @@
+# Queue an issue for the next factory session. Deterministic: no LLM runs in
+# GitHub Actions. Claude Code cloud sessions pick up `factory-queued` issues
+# with `npm run factory -- --pick-next`, push factory/* branches and open PRs.
+name: dispatch
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: dispatch-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  queue:
+    if: >-
+      (github.event_name == 'issues' && github.event.label.name == 'factory') ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request == null &&
+       startsWith(github.event.comment.body, '/factory') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+    steps:
+      - name: label and acknowledge
+        run: |
+          if printf '%s' "$LABELS" | grep -q '"factory-queued"'; then
+            echo "#$ISSUE is already queued"
+            exit 0
+          fi
+          gh api -X POST "repos/$REPO/issues/$ISSUE/labels" -f 'labels[]=factory' -f 'labels[]=factory-queued' > /dev/null
+          gh api -X POST "repos/$REPO/issues/$ISSUE/comments" -f body='Queued for the next factory session (`factory-queued`).' > /dev/null
+          echo "queued #$ISSUE"

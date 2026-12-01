@@ -1,0 +1,7 @@
+{
+  "name": "@sff/orders-worker",
+  "private": true,
+  "type": "module",
+  "description": "Leases order.created messages, reserves inventory, drives the order's state through the API's internal transition endpoint, acks or nacks.",
+  "scripts": { "start": "node src/main.ts" }
+}

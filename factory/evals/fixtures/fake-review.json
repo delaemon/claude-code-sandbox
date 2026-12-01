@@ -1,0 +1,29 @@
+{
+  "$comment": "Fake engine script for `--flow review --allow-fake`.",
+  "responses": {
+    "qa": [
+      {
+        "json": {
+          "verified": true,
+          "summary": "ran tests",
+          "evidence": [
+            {
+              "command": "npm test",
+              "result": "# fail 0"
+            }
+          ]
+        }
+      }
+    ],
+    "reviewer": [
+      {
+        "json": {
+          "verdict": "approve",
+          "risk": "low",
+          "weakens_guard": false,
+          "findings": []
+        }
+      }
+    ]
+  }
+}

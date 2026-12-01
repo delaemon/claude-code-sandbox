@@ -1,0 +1,50 @@
+// Wires runEvals to real directories, checkers and engines.
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Engine } from '../engines/types.ts';
+import { runShell } from '../engines/process.shell.ts';
+import { decide, loadTasks, runEvals, type Arm, type EvalVerdict, type Tier, type EvalTask } from './runner.ts';
+
+export interface EvaluateOptions {
+  evalsDir: string; agentsDir: string;
+  fake: Engine | null;           // the fake tier: always run when a fixture is available
+  real: Engine | null;           // the real tier: only with a credential
+  models: string[];
+  print?: (s: string) => void;
+}
+
+export const fsDeps = {
+  async prepare(task: EvalTask) {
+    const dir = mkdtempSync(join(tmpdir(), `sff-eval-${task.id}-`));
+    // Copy only the workspace: no history, no checker, no oracle (rule 14).
+    cpSync(task.workspace, dir, { recursive: true });
+    return dir;
+  },
+  async check(task: EvalTask, ws: string) {
+    const cmd = task.check.replaceAll('{workspace}', ws).replaceAll('{taskDir}', task.taskDir);
+    // NODE_TEST_CONTEXT leaks from an enclosing `node --test` and makes a child
+    // test run report to the parent and exit 0 whatever happened: drop it.
+    const { NODE_TEST_CONTEXT: _drop, ...env } = process.env;
+    const r = await runShell(cmd, { cwd: task.taskDir, env: { ...env, EVAL_WORKSPACE: ws }, timeoutMs: 120_000 });
+    return r.code === 0;
+  },
+  async cleanup(ws: string) { rmSync(ws, { recursive: true, force: true }); },
+};
+
+export async function evaluateRole(role: string, candidateText: string, candidateSource: string, o: EvaluateOptions): Promise<EvalVerdict> {
+  const tasks = loadTasks(o.evalsDir).filter((t) => t.role === role);
+  if (!tasks.length) return { verdict: 'not_run', reason: `no eval tasks for role ${role}`, scores: {} };
+  const baselineFile = join(o.agentsDir, `${role}.md`);
+  if (!existsSync(baselineFile)) return { verdict: 'not_run', reason: `no baseline ${baselineFile}`, scores: {} };
+  const arms: Arm[] = [
+    { name: 'baseline', text: readFileSync(baselineFile, 'utf8'), source: baselineFile },
+    { name: 'candidate', text: candidateText, source: candidateSource },
+  ];
+  const tiers: Tier[] = [];
+  if (o.fake) tiers.push({ name: 'fake', engine: o.fake, models: ['fake'] });
+  if (o.real) tiers.push({ name: 'real', engine: o.real, models: o.models });
+  const rows = await runEvals(tasks, arms, tiers, fsDeps);
+  for (const r of rows) o.print?.(`  ${r.tier}/${r.model} ${r.arm.padEnd(9)} ${r.task.padEnd(22)} ${r.pass ? 'pass' : 'FAIL'}${r.error ? ` (${r.error})` : ''}`);
+  return decide(rows);
+}

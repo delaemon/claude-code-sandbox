@@ -1,0 +1,118 @@
+# Deterministic gates on every push to main and every pull request.
+#
+# Each gate is its own named step (`--gate <name>`) so a red check names the
+# question that failed, and so the ci-parity gate can prove CI asks every
+# question the runner knows. The full-tier verdict merges those per-gate
+# reports instead of running everything twice; a gate with no report is a
+# failure, not a skip.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://127.0.0.1:4318
+      REPORTS: .factory/ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # guard-weakening compares against origin/<baseBranch>
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: install
+        id: install
+        run: npm ci
+
+      - name: start telemetry collector
+        run: |
+          mkdir -p .factory/ci
+          if [ -f factory/src/telemetry/collector.ts ]; then
+            nohup node factory/src/telemetry/collector.ts > .factory/collector.log 2>&1 &
+            echo "collector started (pid $!)"
+          else
+            echo "::warning title=no telemetry collector::factory/src/telemetry/collector.ts is missing; gate spans will be dropped"
+          fi
+
+      - name: "gate: secrets"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate secrets --report "$REPORTS/secrets.json"
+      - name: "gate: typecheck"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate typecheck --report "$REPORTS/typecheck.json"
+      - name: "gate: app-typecheck"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate app-typecheck --report "$REPORTS/app-typecheck.json"
+      - name: "gate: boundary"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate boundary --report "$REPORTS/boundary.json"
+      - name: "gate: factory-tests"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate factory-tests --report "$REPORTS/factory-tests.json"
+      - name: "gate: app-test"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate app-test --report "$REPORTS/app-test.json"
+      - name: "gate: app-contract"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate app-contract --report "$REPORTS/app-contract.json"
+      - name: "gate: app-e2e"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate app-e2e --report "$REPORTS/app-e2e.json"
+      - name: "gate: app-load"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate app-load --report "$REPORTS/app-load.json"
+      - name: "gate: mutation"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate mutation --report "$REPORTS/mutation.json"
+      - name: "gate: ci-parity"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate ci-parity --report "$REPORTS/ci-parity.json"
+      - name: "gate: guard-weakening"
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node factory/src/gates/cli.ts --gate guard-weakening --report "$REPORTS/guard-weakening.json"
+
+      - name: full tier verdict
+        if: ${{ !cancelled() }}
+        run: |
+          node factory/src/gates/cli.ts --aggregate "$REPORTS" --json > .factory/full-tier.json || rc=$?
+          node factory/src/gates/autopilot.ts --from .factory/full-tier.json | tee -a "$GITHUB_STEP_SUMMARY" || true
+          node factory/src/gates/cli.ts --aggregate "$REPORTS"
+          exit "${rc:-0}"
+
+      - name: flatten telemetry
+        if: ${{ always() }}
+        run: |
+          if [ -f factory/src/telemetry/flatten.ts ]; then
+            node factory/src/telemetry/flatten.ts
+          else
+            echo "::warning title=no flattener::factory/src/telemetry/flatten.ts is missing; uploading raw telemetry only"
+          fi
+
+      - name: upload telemetry
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: telemetry-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            telemetry/
+            .factory/
+          include-hidden-files: true # .factory/ is hidden; v4 drops it otherwise
+          if-no-files-found: warn
+          retention-days: 14

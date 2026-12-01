@@ -1,0 +1,89 @@
+# Daily: gather telemetry, flatten it, analyse it, and commit the reports to the
+# `factory-data` branch. Deterministic only — the improvement-planner (LLM)
+# reads these reports in a Claude Code session and files `factory` issues.
+name: improve
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "how many days of CI telemetry artifacts to fold in"
+        required: false
+        default: "7"
+
+permissions: {}
+
+concurrency:
+  group: factory-data # shared with learn.yml: one writer to the branch at a time
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # push to factory-data
+      actions: read # list and download CI telemetry artifacts
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DAYS: ${{ inputs.days || '7' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: read paths from factory.config.json
+        id: paths
+        run: |
+          node -e '
+            const c = require("./factory.config.json");
+            const t = c.telemetry ?? {};
+            console.log("raw=" + (t.rawDir ?? "telemetry/raw"));
+            console.log("reports=" + (t.reportsDir ?? c.analyst?.reportsDir ?? "reports"));
+          ' >> "$GITHUB_OUTPUT"
+
+      - name: pull accumulated telemetry and reports from factory-data
+        run: node scripts/factory-data.ts pull "${{ steps.paths.outputs.raw }}" "${{ steps.paths.outputs.reports }}" decisions
+
+      - name: fold in recent CI telemetry artifacts
+        env:
+          RAW: ${{ steps.paths.outputs.raw }}
+        run: |
+          since=$(date -u -d "-${DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.expired == false and (.name | startswith(\"telemetry-\")) and .created_at >= \"$since\") | \"\(.id) \(.workflow_run.id) \(.name)\"" \
+            > artifacts.txt
+          echo "$(wc -l < artifacts.txt) artifact(s) since $since"
+          mkdir -p "$RAW" artifacts-in
+          while read -r id run name; do
+            gh run download "$run" --repo "$REPO" --name "$name" --dir "artifacts-in/$id"
+            if [ -d "artifacts-in/$id/$RAW" ]; then
+              for f in "artifacts-in/$id/$RAW"/*.jsonl; do
+                [ -e "$f" ] || continue
+                cat "$f" >> "$RAW/$(basename "$f")"
+              done
+            fi
+          done < artifacts.txt
+
+      - name: flatten
+        run: node factory/src/telemetry/flatten.ts
+
+      - name: analyze
+        run: npm run analyze
+
+      - name: commit reports to factory-data
+        run: |
+          git config user.name factory-bot
+          git config user.email factory-bot@users.noreply.github.com
+          node scripts/factory-data.ts push -m "improve: telemetry + analysis ${GITHUB_RUN_ID}" \
+            "${{ steps.paths.outputs.raw }}" "${{ steps.paths.outputs.reports }}"

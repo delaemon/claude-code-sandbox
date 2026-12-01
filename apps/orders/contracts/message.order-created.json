@@ -1,0 +1,27 @@
+{
+  "name": "message.order-created", "kind": "message", "topic": "order.created",
+  "producer": "api", "consumer": "worker",
+  "$comment": "Published by the API once per created order (never on an idempotent replay). The worker needs orderId and lines; the rest is for other consumers.",
+  "headers": { "$ref": "definitions.json#/traceHeaders" },
+  "payload": {
+    "type": "object", "additionalProperties": false,
+    "required": ["type", "orderId", "customerId", "currency", "lines", "totalCents"],
+    "properties": {
+      "type": { "const": "order.created" },
+      "orderId": { "$ref": "definitions.json#/orderId" },
+      "customerId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+      "currency": { "const": "USD" },
+      "lines": {
+        "type": "array", "minItems": 1, "maxItems": 20,
+        "items": { "type": "object", "additionalProperties": false, "required": ["sku", "quantity"], "properties": { "sku": { "type": "string", "minLength": 1 }, "quantity": { "type": "integer", "minimum": 1, "maximum": 999 } } }
+      },
+      "totalCents": { "$ref": "definitions.json#/cents" }
+    }
+  },
+  "examples": {
+    "payload": [
+      { "type": "order.created", "orderId": "ord_1", "customerId": "c-1", "currency": "USD", "lines": [{ "sku": "WIDGET", "quantity": 12 }], "totalCents": 16664 },
+      { "type": "order.created", "orderId": "ord_2", "customerId": "c-2", "currency": "USD", "lines": [{ "sku": "RARE-ITEM", "quantity": 1 }, { "sku": "GIZMO", "quantity": 999 }], "totalCents": 1 }
+    ]
+  }
+}

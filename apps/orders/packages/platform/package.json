@@ -1,0 +1,14 @@
+{
+  "name": "@sff/orders-platform",
+  "private": true,
+  "type": "module",
+  "description": "Shared runtime for the orders services: OpenTelemetry setup, W3C trace-context propagation, a tiny node:http router and JSON client.",
+  "exports": { "./telemetry": "./src/telemetry.ts", "./http": "./src/http.ts" },
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/core": "^3.1.1",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
+    "@opentelemetry/resources": "^3.1.1",
+    "@opentelemetry/sdk-trace": "^3.1.1"
+  }
+}

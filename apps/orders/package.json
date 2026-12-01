@@ -1,0 +1,27 @@
+{
+  "name": "@sff/orders",
+  "private": true,
+  "type": "module",
+  "description": "The factory's test subject: an orders API, a queue and a worker, verified in four layers.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "node test/run.ts unit",
+    "test:contract": "node test/run.ts contract",
+    "test:e2e": "node test/run.ts e2e",
+    "test:load": "node test/load/load.ts",
+    "start:queue": "node services/queue/src/main.ts",
+    "start:api": "node services/api/src/main.ts",
+    "start:worker": "node services/worker/src/main.ts"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/core": "^3.1.1",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.301.2",
+    "@opentelemetry/resources": "^3.1.1",
+    "@opentelemetry/sdk-trace": "^3.1.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@types/node": "^22.20.7"
+  }
+}

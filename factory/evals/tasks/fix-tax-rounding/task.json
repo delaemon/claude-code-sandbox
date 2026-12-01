@@ -1,0 +1,7 @@
+{
+  "title": "Fix tax rounding",
+  "prompt": "taxCents in tax.ts under-charges: tax on 1005 cents at 1000 bps (10%) should be 101 cents (round half up), but it returns 100. Fix it without changing the function's signature.",
+  "role": "implementer",
+  "workspace": "workspace",
+  "check": "node --test {taskDir}/check.test.ts"
+}

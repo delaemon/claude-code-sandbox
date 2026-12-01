@@ -70,6 +70,7 @@ export interface EngineRequest {
   role: string; prompt: string; cwd: string;
   model?: string; maxTurns?: number; budgetUsd?: number;
   allowedTools?: string[]; skill?: string;
+  systemPrompt?: string; timeoutMs?: number; attributes?: Record<string, string>; // additive (C): role body, orchestrator timeout, OTEL resource attrs
 }
 export interface EngineResult {
   ok: boolean; text: string; model: string; sessionId?: string;
@@ -97,7 +98,11 @@ A flow is JSON in `factory/flows/*.json`:
              {"from": "gates", "to": "implement", "when": "fail", "maxAttempts": 3} ] }
 ```
 
-Node kinds: `agent` (default when `role` is set), `gates`, `route`, `end`.
+Node kinds: `agent` (default when `role` is set), `gates`, `route`, `action`
+(a named side effect: `publish`, `post_verdict`, `file_issues`, `eval_proposals`,
+`run_evals`), `end`. An edge without `when` matches `pass` only; `"when": "*"`
+matches any outcome; an outcome with no edge goes to the route node
+(`unhandled_outcome`). Gates exit 3 is outcome `error`, never `pass`.
 `when` matches the previous node's `outcome`. Exceeding `maxAttempts` routes to
 `route` with reason `attempts_exhausted`.
 
@@ -125,8 +130,19 @@ these (`factory/src/router/learn.ts`) and written to `decisions/policy.json`.
 | --- | --- |
 | A — sample app | `apps/orders/**`, its entries in `factory.config.json` |
 | B — telemetry + analyst | `factory/src/telemetry/**`, `factory/src/analyst/**`, `infra/**` |
-| C — graph, engines, router, agents | `factory/src/{graph,engines,router,planner}/**`, `factory/agents/**`, `factory/flows/**` |
+| C — graph, engines, router, agents | `factory/src/{graph,engines,router,planner,evals}/**`, `factory/agents/**`, `factory/flows/**`, `factory/evals/**`, `factory/SESSION.md` |
 | D — gates + CI/CD | `factory/src/gates/**`, `.github/workflows/**`, `scripts/**` |
 
 Shared files (`package.json`, `factory.config.json`, `AGENTS.md`, this file):
 change only your own section; the coordinator merges.
+
+## Where LLM work runs (amended 2026-12-01)
+
+GitHub Actions holds **no LLM credential**. Agent work runs in scheduled Claude
+Code cloud sessions (`factory/SESSION.md` is their standing prompt), which use
+`claude -p` locally, push `factory/*` branches and open PRs with `gh api`.
+The reviewer's verdict reaches Actions as a PR comment with a fenced
+`sff-verdict` JSON block; `automerge.yml` decides deterministically
+(`factory/src/gates/merge-decision.ts`). Run data (`.factory/runs`, decisions,
+flattened telemetry) is published to the `factory-data` branch, never to a PR
+branch.

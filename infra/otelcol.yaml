@@ -1,0 +1,67 @@
+# otelcol-contrib equivalent of factory/src/telemetry/collector.ts.
+#
+# Receives OTLP over HTTP (4318) and gRPC (4317) and writes each export, as
+# OTLP JSON, one object per line, to <rawDir>/{traces,metrics,logs}.jsonl.
+# factory/src/telemetry/flatten.ts reads these exactly as it reads the Node
+# collector's <signal>-YYYYMMDD.jsonl files: it matches {traces,metrics,logs}*.jsonl
+# and dispatches on each line's payload shape.
+#
+# Differences from the Node collector, both deliberate:
+# - it accepts protobuf and gRPC too (it re-encodes to JSON on write);
+# - files are rotated by size, not by UTC day; rotated backups are named
+#   traces-<timestamp>.jsonl and are still picked up by flatten.
+#
+# /telemetry/raw is the container-side mount point; infra/docker-compose.yml
+# binds it to factory.config.json's telemetry.rawDir.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 2s
+
+exporters:
+  file/traces:
+    path: /telemetry/raw/traces.jsonl
+    format: json
+    rotation:
+      max_megabytes: 256
+      max_days: 30
+  file/metrics:
+    path: /telemetry/raw/metrics.jsonl
+    format: json
+    rotation:
+      max_megabytes: 256
+      max_days: 30
+  file/logs:
+    path: /telemetry/raw/logs.jsonl
+    format: json
+    rotation:
+      max_megabytes: 256
+      max_days: 30
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [file/traces]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [file/metrics]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [file/logs]

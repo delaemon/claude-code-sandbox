@@ -1,0 +1,52 @@
+{
+  "resourceLogs": [
+    {
+      "resource": {
+        "attributes": [
+          { "key": "service.name", "value": { "stringValue": "claude-code" } },
+          { "key": "factory.role", "value": { "stringValue": "implementer" } }
+        ]
+      },
+      "scopeLogs": [
+        {
+          "scope": { "name": "com.anthropic.claude_code.events" },
+          "logRecords": [
+            {
+              "timeUnixNano": "1796000001000000000",
+              "observedTimeUnixNano": "1796000001000500000",
+              "body": { "stringValue": "claude_code.api_request" },
+              "attributes": [
+                { "key": "event.name", "value": { "stringValue": "api_request" } },
+                { "key": "session.id", "value": { "stringValue": "sess-1" } },
+                { "key": "model", "value": { "stringValue": "claude-sonnet-5-5" } },
+                { "key": "cost_usd", "value": { "stringValue": "0.0123" } },
+                { "key": "duration_ms", "value": { "stringValue": "1500" } },
+                { "key": "input_tokens", "value": { "stringValue": "100" } },
+                { "key": "output_tokens", "value": { "stringValue": "50" } },
+                { "key": "cache_read_tokens", "value": { "stringValue": "1000" } },
+                { "key": "cache_creation_tokens", "value": { "stringValue": "20" } }
+              ]
+            },
+            {
+              "timeUnixNano": "0",
+              "observedTimeUnixNano": "1796000002000000000",
+              "body": { "stringValue": "claude_code.tool_result" },
+              "attributes": [
+                { "key": "event.name", "value": { "stringValue": "tool_result" } },
+                { "key": "tool_name", "value": { "stringValue": "Bash" } },
+                { "key": "success", "value": { "stringValue": "true" } },
+                { "key": "duration_ms", "value": { "stringValue": "12" } }
+              ]
+            },
+            {
+              "timeUnixNano": "1796000003000000000",
+              "body": { "stringValue": "something unstructured happened" },
+              "severityText": "WARN",
+              "attributes": [ { "key": "event.name", "value": { "stringValue": "user_prompt" } } ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

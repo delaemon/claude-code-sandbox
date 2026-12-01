@@ -1,0 +1,7 @@
+{
+  "name": "@sff/orders-api",
+  "private": true,
+  "type": "module",
+  "description": "Orders HTTP API: create (idempotent), read, list, cancel; an internal transition endpoint the worker drives.",
+  "scripts": { "start": "node src/main.ts" }
+}

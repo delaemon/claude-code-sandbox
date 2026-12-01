@@ -1,0 +1,5 @@
+{
+  "name": "api.healthz", "kind": "http", "service": "api", "method": "GET", "path": "/healthz",
+  "responses": { "200": { "body": { "$ref": "definitions.json#/health" } } },
+  "examples": { "responses": { "200": [{ "status": "ok", "service": "orders-api" }] } }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "queue.publish", "kind": "http", "service": "queue", "method": "POST", "path": "/topics/:topic/messages",
+  "$comment": "The queue stamps the message with the traceparent of this publish request, so the consumer joins the producer's trace.",
+  "request": { "body": { "type": "object", "required": ["payload"], "additionalProperties": false, "properties": { "payload": {} } } },
+  "responses": {
+    "201": { "body": { "type": "object", "additionalProperties": false, "required": ["id"], "properties": { "id": { "$ref": "definitions.json#/id" } } } },
+    "400": { "body": { "$ref": "definitions.json#/error" } }
+  },
+  "examples": { "request": [{ "payload": { "type": "order.created" } }] }
+}

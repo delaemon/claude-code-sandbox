@@ -1,0 +1,11 @@
+{
+  "name": "api.cancel-order", "kind": "http", "service": "api", "method": "POST", "path": "/orders/:id/cancel",
+  "$comment": "Customer cancel. Cancelling a cancelled order returns it unchanged (200).",
+  "request": { "body": { "anyOf": [{ "type": "null" }, { "type": "object", "additionalProperties": false }] } },
+  "responses": {
+    "200": { "body": { "$ref": "definitions.json#/order" } },
+    "404": { "body": { "$ref": "definitions.json#/error" } },
+    "409": { "body": { "$ref": "definitions.json#/error" } }
+  },
+  "examples": { "responses": { "409": [{ "error": "cannot_cancel", "message": "a paid order cannot be cancelled", "state": "paid" }] } }
+}

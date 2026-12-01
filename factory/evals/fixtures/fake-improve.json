@@ -1,0 +1,56 @@
+{
+  "$comment": "Fake engine script for `--flow improve --allow-fake`.",
+  "responses": {
+    "analyst": [
+      {
+        "json": {
+          "summary": "fake analysis",
+          "failure_classes": [
+            {
+              "name": "missed-edge-case",
+              "frequency": 3,
+              "evidence": [
+                "run fake-1: qty 0 accepted"
+              ],
+              "owner": "implementer"
+            }
+          ]
+        }
+      }
+    ],
+    "improvement-planner": [
+      {
+        "json": {
+          "edits": [
+            {
+              "rank": 1,
+              "title": "Implementer re-checks stated edge cases",
+              "kind": "role",
+              "frequency": 3,
+              "evidence": [
+                "run fake-1: qty 0 accepted"
+              ],
+              "proposal": "Add an explicit edge-case re-read step.",
+              "target": "factory/agents/implementer.md",
+              "candidate": "---\nname: implementer\npurpose: Make the planned change, with a test that fails without it.\nmodel: implementer\nallowedTools: [Read, Edit, Write, Grep, Glob, Bash(npm test:*), Bash(npm run:*), Bash(node --test:*), Bash(npx tsc:*), Bash(git diff:*), Bash(git status:*)]\nmaxTurns: 40\noutput: {\"status\":\"done|blocked\",\"summary\":\"what changed\",\"files_changed\":[\"path\"]}\n---\nYou implement one planned change in this working tree. Do not commit, push, or open PRs: the orchestrator does that.\n\n- Follow the plan in \"Earlier steps\". If the plan is wrong, deviate minimally and say why in `summary`.\n- Add or update a test that would fail if your change were reverted. Run it.\n- On a retry, the failing gates and their evidence are above: fix those causes first.\n- Never edit gates, CI workflows, branch protection, `factory.config.json` autonomy settings, or the decision policy to make something pass. That is reported as a guard weakening and blocks the change.\n- `status: blocked` (with the reason in `summary`) is better than a change you could not make pass.\n- Before reporting done, re-read the task and check every stated edge case is handled.\n\nEVAL-ARM: candidate\n",
+              "arms": {
+                "baseline": "current",
+                "candidate": "edge-case re-read"
+              }
+            },
+            {
+              "rank": 2,
+              "title": "Add a gate for unhandled quantity values",
+              "kind": "issue",
+              "frequency": 2,
+              "evidence": [
+                "run fake-2"
+              ],
+              "proposal": "Property test over quantities."
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

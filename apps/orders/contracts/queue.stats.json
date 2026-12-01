@@ -1,0 +1,17 @@
+{
+  "name": "queue.stats", "kind": "http", "service": "queue", "method": "GET", "path": "/topics/:topic/stats",
+  "responses": {
+    "200": {
+      "body": {
+        "type": "object", "additionalProperties": false,
+        "required": ["ready", "delayed", "inflight", "deadLettered", "published", "acked"],
+        "properties": {
+          "ready": { "type": "integer", "minimum": 0 }, "delayed": { "type": "integer", "minimum": 0 },
+          "inflight": { "type": "integer", "minimum": 0 }, "deadLettered": { "type": "integer", "minimum": 0 },
+          "published": { "type": "integer", "minimum": 0 }, "acked": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "examples": { "responses": { "200": [{ "ready": 0, "delayed": 0, "inflight": 0, "deadLettered": 0, "published": 0, "acked": 0 }] } }
+}

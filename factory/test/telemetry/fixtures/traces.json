@@ -1,0 +1,65 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          { "key": "service.name", "value": { "stringValue": "orders-api" } },
+          { "key": "factory.run_id", "value": { "stringValue": "run-7" } },
+          { "key": "host.name", "value": { "stringValue": "box" } }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": { "name": "orders" },
+          "spans": [
+            {
+              "traceId": "AAECAwQFBgcICQoLDA0ODw==",
+              "spanId": "AAECAwQFBgc=",
+              "parentSpanId": "",
+              "name": "GET /orders",
+              "startTimeUnixNano": "1796000000123456789",
+              "endTimeUnixNano": "1796000000223456789",
+              "status": { "code": 2, "message": "boom" },
+              "attributes": [
+                { "key": "s", "value": { "stringValue": "text" } },
+                { "key": "i", "value": { "intValue": "42" } },
+                { "key": "big", "value": { "intValue": "9007199254740993" } },
+                { "key": "d", "value": { "doubleValue": 0.5 } },
+                { "key": "f", "value": { "boolValue": false } },
+                { "key": "zero", "value": { "intValue": 0 } },
+                { "key": "empty", "value": { "stringValue": "" } },
+                { "key": "arr", "value": { "arrayValue": { "values": [
+                  { "stringValue": "a" }, { "intValue": "2" }, { "arrayValue": { "values": [ { "boolValue": true } ] } }
+                ] } } },
+                { "key": "kv", "value": { "kvlistValue": { "values": [
+                  { "key": "inner", "value": { "doubleValue": 1.25 } },
+                  { "key": "deeper", "value": { "kvlistValue": { "values": [ { "key": "x", "value": { "stringValue": "y" } } ] } } }
+                ] } } },
+                { "key": "factory.run_id", "value": { "stringValue": "span-wins" } }
+              ]
+            },
+            {
+              "traceId": "000102030405060708090A0B0C0D0E0F",
+              "spanId": "1111111111111111",
+              "parentSpanId": "AAECAwQFBgc=",
+              "name": "db.query",
+              "startTimeUnixNano": "1796000000150000000",
+              "endTimeUnixNano": "1796000000160000500",
+              "status": { "code": "STATUS_CODE_OK" },
+              "attributes": []
+            },
+            {
+              "traceId": "000102030405060708090a0b0c0d0e0f",
+              "spanId": "2222222222222222",
+              "parentSpanId": "1111111111111111",
+              "name": "cache.get",
+              "startTimeUnixNano": "1796000000155000000",
+              "endTimeUnixNano": "1796000000155000000",
+              "status": {}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

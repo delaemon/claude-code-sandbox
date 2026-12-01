@@ -1,0 +1,8 @@
+{
+  "name": "api.get-order", "kind": "http", "service": "api", "method": "GET", "path": "/orders/:id",
+  "responses": {
+    "200": { "body": { "$ref": "definitions.json#/order" } },
+    "404": { "body": { "$ref": "definitions.json#/error" } }
+  },
+  "examples": { "responses": { "404": [{ "error": "order_not_found" }] } }
+}

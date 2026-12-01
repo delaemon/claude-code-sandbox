@@ -1,0 +1,15 @@
+{
+  "name": "queue.dead-letters", "kind": "http", "service": "queue", "method": "GET", "path": "/topics/:topic/dead-letters",
+  "responses": {
+    "200": {
+      "body": {
+        "type": "object", "additionalProperties": false, "required": ["messages"],
+        "properties": { "messages": { "type": "array", "items": {
+          "type": "object", "additionalProperties": false, "required": ["id", "topic", "payload", "attempts", "reason"],
+          "properties": { "id": { "$ref": "definitions.json#/id" }, "topic": { "type": "string" }, "payload": {}, "attempts": { "type": "integer", "minimum": 1 }, "reason": { "enum": ["max_attempts", "rejected"] } }
+        } } }
+      }
+    }
+  },
+  "examples": { "responses": { "200": [{ "messages": [] }] } }
+}

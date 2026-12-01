@@ -1,0 +1,10 @@
+{
+  "name": "queue.nack", "kind": "http", "service": "queue", "method": "POST", "path": "/leases/:leaseId/nack",
+  "request": { "body": { "anyOf": [{ "type": "null" }, { "type": "object", "additionalProperties": false, "properties": { "delayMs": { "type": "integer", "minimum": 0 }, "reject": { "type": "boolean" } } }] } },
+  "responses": {
+    "200": { "body": { "type": "object", "additionalProperties": false, "required": ["status"], "properties": { "status": { "enum": ["requeued", "dead_lettered"] } } } },
+    "400": { "body": { "$ref": "definitions.json#/error" } },
+    "404": { "body": { "$ref": "definitions.json#/error" } }
+  },
+  "examples": { "request": [{}, { "reject": true }, { "delayMs": 0 }] }
+}

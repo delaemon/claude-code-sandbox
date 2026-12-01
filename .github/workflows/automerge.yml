@@ -1,0 +1,77 @@
+# Merge a factory PR without a human when factory/src/gates/merge-decision.ts
+# says so. Deterministic: the review itself ran in a Claude Code session, which
+# posted a ```sff-verdict comment; this job only gathers facts and obeys the
+# policy (trusted verdict author, CI green, autonomy.autoMerge,
+# autonomy.highRiskRequiresHuman vs risk, engine != fake).
+#
+# The policy and the code that applies it are checked out from the DEFAULT
+# BRANCH, never from the PR: a PR must not be able to rewrite the rules that
+# decide whether it merges.
+#
+# Merging: if the repository has "Allow auto-merge" on (allow_auto_merge), the
+# job enables native auto-merge (`gh pr merge --auto --squash
+# --match-head-commit <sha>`), so GitHub itself waits for the required checks
+# (ruleset on main requiring the `gates` check from ci.yml). If the setting is
+# off or enabling fails, it falls back to a direct `PUT pulls/{n}/merge`
+# (squash) pinned to the decided head SHA, so a later push cannot sneak in.
+# The path used is written to the job summary.
+#
+# NOTE: a merge made with GITHUB_TOKEN does not trigger the push-to-main CI run
+# (GitHub suppresses token-triggered workflows), so CI on the PR head commit is
+# the verdict.
+name: automerge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+  issue_comment:
+    types: [created, edited]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  automerge:
+    if: >-
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'factory/')) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
+       contains(github.event.comment.body, 'sff-verdict')) ||
+      (github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'factory/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      checks: read
+      statuses: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: decide and act
+        # --ignore-check automerge: this job is itself a check run on the PR head
+        # for pull_request events, and would otherwise wait on itself forever.
+        run: |
+          if [ -n "$PR_NUMBER" ]; then
+            node factory/src/gates/merge-cli.ts --pr "$PR_NUMBER" --ignore-check automerge
+          else
+            node factory/src/gates/merge-cli.ts --sha "$HEAD_SHA" --ignore-check automerge
+          fi

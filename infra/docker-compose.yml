@@ -1,0 +1,27 @@
+# Runs otelcol-contrib with infra/otelcol.yaml, as an alternative to
+# `npm run collector`. Use one or the other: both listen on 4318.
+#
+# The raw directory is not named here (factory.config.json is the only file
+# that knows it), so it must be passed in, as an absolute path:
+#
+#   export SFF_TELEMETRY_RAW="$(node -p "require('path').resolve(require('./factory.config.json').telemetry.rawDir)")"
+#   mkdir -p "$SFF_TELEMETRY_RAW"
+#   docker compose -f infra/docker-compose.yml up -d
+#
+# The container writes as SFF_UID:SFF_GID (default 1000:1000) so the files it
+# creates in the bind mount are owned by you; set them to `id -u` / `id -g`.
+# Pin OTELCOL_TAG to a tested release for anything beyond local development.
+
+services:
+  otelcol:
+    image: otel/opentelemetry-collector-contrib:${OTELCOL_TAG:-0.115.1}
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    user: "${SFF_UID:-1000}:${SFF_GID:-1000}"
+    volumes:
+      - ./otelcol.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - ${SFF_TELEMETRY_RAW:?set SFF_TELEMETRY_RAW to the absolute path of telemetry.rawDir from factory.config.json}:/telemetry/raw
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:13133:13133"
+    restart: unless-stopped

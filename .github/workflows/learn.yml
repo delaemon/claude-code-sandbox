@@ -1,0 +1,60 @@
+# A human answered on an issue or PR labelled `needs-human`: record the
+# resolution in the decision log, recompute the router policy, and commit
+# decisions/ to the `factory-data` branch. Deterministic.
+name: learn
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: factory-data # shared with improve.yml: one writer to the branch at a time
+  cancel-in-progress: false
+
+jobs:
+  learn:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'needs-human') &&
+      github.event.comment.user.type != 'Bot' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push to factory-data
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: pull the decision log from factory-data
+        run: node scripts/factory-data.ts pull decisions
+
+      - name: record the resolution
+        # resolve.ts reads the comment from the event payload ($GITHUB_EVENT_PATH);
+        # the fields are also passed as env so nothing is interpolated into shell.
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: node factory/src/router/resolve.ts --from-comment
+
+      - name: recompute the router policy
+        run: node factory/src/router/learn.ts
+
+      - name: commit decisions to factory-data
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name factory-bot
+          git config user.email factory-bot@users.noreply.github.com
+          node scripts/factory-data.ts push -m "learn: resolution from #${ISSUE_NUMBER}" decisions

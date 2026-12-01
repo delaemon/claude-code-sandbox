@@ -1,0 +1,12 @@
+{
+  "name": "eval",
+  "description": "Baseline vs candidate role/skill text on factory/evals tasks (rules 11, 15). Fake tier always; real tier only with a credential. Only the real tier can accept.",
+  "start": "evals",
+  "nodes": {
+    "evals": { "kind": "action", "action": "run_evals" },
+    "end": { "kind": "end" }
+  },
+  "edges": [
+    { "from": "evals", "to": "end", "when": "*" }
+  ]
+}

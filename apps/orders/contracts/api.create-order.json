@@ -1,0 +1,21 @@
+{
+  "name": "api.create-order", "kind": "http", "service": "api", "method": "POST", "path": "/orders",
+  "$comment": "Idempotent by the Idempotency-Key header. A replay returns the first response with idempotent-replayed: true. Publishes message.order-created.",
+  "request": {
+    "headers": { "type": "object", "required": ["idempotency-key"], "properties": { "idempotency-key": { "type": "string", "minLength": 1, "maxLength": 255, "pattern": "^[\\x21-\\x7e]+$" } } },
+    "body": { "$ref": "definitions.json#/orderRequest" }
+  },
+  "responses": {
+    "201": { "body": { "$ref": "definitions.json#/order" }, "headers": { "type": "object", "required": ["location"], "properties": { "location": { "type": "string", "pattern": "^/orders/ord_" }, "idempotent-replayed": { "const": "true" } } } },
+    "400": { "body": { "$ref": "definitions.json#/error" } },
+    "409": { "body": { "$ref": "definitions.json#/error" } },
+    "422": { "body": { "$ref": "definitions.json#/error" } },
+    "503": { "body": { "$ref": "definitions.json#/error" } }
+  },
+  "examples": {
+    "request": [{ "customerId": "c-1", "currency": "USD", "lines": [{ "sku": "WIDGET", "quantity": 12 }] }],
+    "responses": {
+      "422": [{ "error": "validation_failed", "message": "the order is invalid", "details": [{ "path": "lines[0].sku", "message": "unknown sku \"NOPE\"" }] }]
+    }
+  }
+}

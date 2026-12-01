@@ -1,0 +1,75 @@
+{
+  "$comment": "Fake engine script for `--flow change --allow-fake`: every node passes, the reviewer approves at low risk.",
+  "responses": {
+    "triage": [
+      {
+        "json": {
+          "kind": "chore",
+          "risk": "low",
+          "summary": "fake triage",
+          "actionable": true
+        }
+      }
+    ],
+    "planner": [
+      {
+        "json": {
+          "summary": "add a note file",
+          "steps": [
+            "write FACTORY_FAKE.md"
+          ],
+          "files": [
+            "FACTORY_FAKE.md"
+          ],
+          "risk": "low"
+        }
+      }
+    ],
+    "implementer": [
+      {
+        "json": {
+          "status": "done",
+          "summary": "implemented",
+          "files_changed": [
+            "FACTORY_FAKE.md"
+          ]
+        },
+        "edits": [
+          {
+            "path": "FACTORY_FAKE.md",
+            "content": "Written by the fake engine. Not a real change.\n"
+          }
+        ],
+        "costUsd": 0.02,
+        "usage": {
+          "input": 100,
+          "output": 50
+        }
+      }
+    ],
+    "qa": [
+      {
+        "json": {
+          "verified": true,
+          "summary": "file exists",
+          "evidence": [
+            {
+              "command": "cat FACTORY_FAKE.md",
+              "result": "Written by the fake engine."
+            }
+          ]
+        }
+      }
+    ],
+    "reviewer": [
+      {
+        "json": {
+          "verdict": "approve",
+          "risk": "low",
+          "weakens_guard": false,
+          "findings": []
+        }
+      }
+    ]
+  }
+}

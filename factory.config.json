@@ -1,10 +1,15 @@
 {
   "$comment": "The only file that knows what the factory is pointed at. Scripts read it; nothing else knows a directory name.",
-  "git": { "baseBranch": "main" },
+  "git": {
+    "baseBranch": "main"
+  },
   "telemetry": {
     "endpoint": "http://127.0.0.1:4318",
     "rawDir": "telemetry/raw",
-    "flatDir": "telemetry/flat"
+    "flatDir": "telemetry/flat",
+    "reportsDir": "reports",
+    "decisionsFile": "decisions/decisions.jsonl",
+    "pidFile": ".factory/collector.pid"
   },
   "app": {
     "name": "orders",
@@ -15,13 +20,85 @@
     "contract": "npm run test:contract --workspace apps/orders",
     "e2e": "npm run test:e2e --workspace apps/orders",
     "load": "npm run test:load --workspace apps/orders",
-    "testReportsFailures": "# fail [1-9]",
-    "mutants": []
+    "testReportsFailures": "^(?:# |ℹ )fail [1-9]",
+    "mutants": [
+      {
+        "name": "discount-whole-quantity-tiers",
+        "claim": "every unit would get the best tier reached, so 50 units would cost less than 49 and no test would notice",
+        "file": "apps/orders/packages/core/src/pricing.ts",
+        "find": "const units = Math.max(0, Math.min(quantity, hi - 1) - lo + 1);",
+        "replace": "const units = quantity >= lo && quantity < hi ? quantity : 0;"
+      },
+      {
+        "name": "tax-on-pre-discount-subtotal",
+        "claim": "customers would be taxed on money they were never charged",
+        "file": "apps/orders/packages/core/src/pricing.ts",
+        "find": "const tax = taxCents(taxable, policy.taxBps);",
+        "replace": "const tax = taxCents(subtotalCents, policy.taxBps);"
+      },
+      {
+        "name": "tax-truncated-not-rounded",
+        "claim": "tax would be truncated to the cent instead of rounded half-up",
+        "file": "apps/orders/packages/core/src/pricing.ts",
+        "find": "return Math.floor((2 * numerator + denominator) / (2 * denominator));",
+        "replace": "return Math.floor(numerator / denominator);"
+      },
+      {
+        "name": "reserved-can-return-to-pending",
+        "claim": "the state machine would accept a backwards transition and an order could be reserved twice",
+        "file": "apps/orders/packages/core/src/state.ts",
+        "find": "reserved: [\"paid\", \"cancelled\"],",
+        "replace": "reserved: [\"paid\", \"cancelled\", \"pending\"],"
+      },
+      {
+        "name": "idempotency-ignores-body",
+        "claim": "a reused Idempotency-Key with a different body would silently return someone else's order",
+        "file": "apps/orders/packages/core/src/idempotency.ts",
+        "find": "if (entry.fingerprint !== fp) return { kind: \"mismatch\" };",
+        "replace": "if (false) return { kind: \"mismatch\" };"
+      },
+      {
+        "name": "lease-never-expires",
+        "claim": "a message leased by a worker that died would never be redelivered",
+        "file": "apps/orders/services/queue/src/broker.ts",
+        "find": "if (m.leaseId !== null && m.visibleAt <= now) {",
+        "replace": "if (m.leaseId !== null && m.visibleAt < 0) {"
+      },
+      {
+        "name": "redelivery-not-recognised-as-replay",
+        "claim": "a redelivered message would be refused as a conflict instead of acknowledged as already applied",
+        "file": "apps/orders/services/api/src/orders.ts",
+        "find": "if (order.history.some((h) => h.eventId === input.eventId)) {",
+        "replace": "if (false) {"
+      },
+      {
+        "name": "worker-acks-on-server-error",
+        "claim": "a message whose transition failed with a 5xx would be acked and the order left pending forever",
+        "file": "apps/orders/services/worker/src/worker.ts",
+        "find": "  await deps.queue.nack(ctx, d.leaseId);\n  return \"retry\";",
+        "replace": "  await deps.queue.ack(ctx, d.leaseId);\n  return \"retry\";"
+      }
+    ],
+    "$mutants": "Verified by hand (workstream A): each applied alone, `npm test --workspace apps/orders` reported a failing test, reverted. Behaviour only: nothing here edits a constant the tests also read."
   },
   "boundary": {
-    "pureGlobs": ["apps/orders/packages/core/src", "factory/src/router", "factory/src/graph"],
-    "forbidden": ["Date.now", "new Date(", "performance.now", "setTimeout", "setInterval", "Math.random"],
-    "allowedFileSuffixes": [".shell.ts", "main.ts"]
+    "pureGlobs": [
+      "apps/orders/packages/core/src",
+      "factory/src/router",
+      "factory/src/graph"
+    ],
+    "forbidden": [
+      "Date.now",
+      "new Date(",
+      "performance.now",
+      "setTimeout",
+      "setInterval",
+      "Math.random"
+    ],
+    "allowedFileSuffixes": [
+      ".shell.ts",
+      "main.ts"
+    ]
   },
   "engines": {
     "default": "claude-code",
@@ -32,15 +109,61 @@
       "reviewer": "claude-opus-5-5",
       "analyst": "claude-sonnet-5-5",
       "improvement-planner": "claude-opus-5-5",
-      "triage": "claude-haiku-5-5"
+      "triage": "claude-haiku-5-5",
+      "qa": "claude-sonnet-5-5",
+      "router-explainer": "claude-haiku-5-5"
     },
     "budgetUsdPerRun": 5
   },
   "autonomy": {
-    "$comment": "User decision 2026-12-01: fully autonomous. Green gates + reviewer approve => auto-merge, factory self-changes included. Ask a human only when the router is uncertain or work has failed.",
+    "$comment": "User decision 2026-12-01: fully autonomous. Green gates + reviewer approve => auto-merge, factory self-changes included. Ask a human only when the router is uncertain or work has failed. highRiskRequiresHuman=false per that decision; OpenHands recommends true (docs/research rule 4) - user may revisit.",
     "autoMerge": true,
     "includeFactoryChanges": true,
     "maxAttempts": 3,
-    "askBelowConfidence": 0.55
+    "askBelowConfidence": 0.55,
+    "highRiskRequiresHuman": false
+  },
+  "execution": {
+    "$comment": "User decision 2026-12-01: no LLM credential in GitHub Actions. LLM agents run in scheduled Claude Code cloud sessions (claude -p works there without a key). Actions runs only deterministic jobs: gates, merge decision, analysis, router learning.",
+    "llmRunsIn": "claude-code-cloud-session",
+    "actionsHasLlmCredential": false,
+    "dataBranch": "factory-data",
+    "verdictTag": "sff-verdict"
+  },
+  "factory": {
+    "$comment": "Workstream C: graph engine, router, planner, evals. Paths are relative to the repository root.",
+    "flowsDir": "factory/flows",
+    "agentsDir": "factory/agents",
+    "evalsDir": "factory/evals",
+    "runsDir": ".factory/runs",
+    "worktreesDir": ".factory/worktrees",
+    "decisionsFile": "decisions/decisions.jsonl",
+    "policyFile": "decisions/policy.json",
+    "gatesCommand": "node factory/src/gates/cli.ts --json",
+    "flattenCommand": "node factory/src/telemetry/flatten.ts",
+    "factoryPaths": [
+      "factory",
+      ".github",
+      "scripts",
+      "factory.config.json",
+      "decisions",
+      ".claude"
+    ],
+    "inputs": {
+      "analysisReport": "reports/analysis-latest.json"
+    },
+    "dataBranch": "factory-data",
+    "queueLabels": [
+      "factory-queued",
+      "factory"
+    ],
+    "maxSteps": 40,
+    "agentTimeoutMs": 1800000,
+    "fakeFixtures": {
+      "change": "factory/evals/fixtures/fake-change.json",
+      "review": "factory/evals/fixtures/fake-review.json",
+      "improve": "factory/evals/fixtures/fake-improve.json",
+      "eval": "factory/evals/fixtures/fake-eval.json"
+    }
   }
 }

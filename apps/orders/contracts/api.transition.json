@@ -1,0 +1,39 @@
+{
+  "name": "api.transition", "kind": "http", "service": "api", "method": "POST", "path": "/internal/orders/:id/transitions",
+  "$comment": "Internal; the worker is its only consumer. Compare-and-set on `from`, idempotent on `eventId` (the queue message id): the same eventId again is 200 with applied:false, never a second transition.",
+  "consumer": "worker",
+  "request": {
+    "body": {
+      "type": "object", "additionalProperties": false, "required": ["from", "to", "reason", "eventId", "attempt"],
+      "properties": {
+        "from": { "$ref": "definitions.json#/orderState" },
+        "to": { "$ref": "definitions.json#/orderState" },
+        "reason": { "anyOf": [{ "type": "null" }, { "$ref": "definitions.json#/cancelReason" }] },
+        "eventId": { "$ref": "definitions.json#/id" },
+        "attempt": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "responses": {
+    "200": { "body": { "type": "object", "additionalProperties": false, "required": ["applied", "order"], "properties": { "applied": { "type": "boolean" }, "order": { "$ref": "definitions.json#/order" } } } },
+    "400": { "body": { "$ref": "definitions.json#/error" } },
+    "404": { "body": { "$ref": "definitions.json#/error" } },
+    "409": { "body": { "$ref": "definitions.json#/error" } },
+    "422": { "body": { "$ref": "definitions.json#/error" } }
+  },
+  "examples": {
+    "request": [
+      { "from": "pending", "to": "reserved", "reason": null, "eventId": "3f1c2a4e-0000-4000-8000-000000000001", "attempt": 1 },
+      { "from": "pending", "to": "cancelled", "reason": "out_of_stock", "eventId": "3f1c2a4e-0000-4000-8000-000000000002", "attempt": 3 }
+    ],
+    "responses": {
+      "200": [
+        { "applied": true, "order": { "id": "ord_1", "customerId": "c-1", "currency": "USD", "lines": [{ "sku": "WIDGET", "quantity": 1, "unitPriceCents": 1299, "grossCents": 1299, "discountCents": 0, "netCents": 1299 }], "subtotalCents": 1299, "discountCents": 0, "taxCents": 107, "totalCents": 1406, "state": "reserved", "cancelReason": null, "version": 1, "createdAtMs": 1, "updatedAtMs": 2, "history": [{ "from": "pending", "to": "reserved", "reason": null, "eventId": "3f1c2a4e-0000-4000-8000-000000000001", "attempt": 1, "atMs": 2 }], "transitionReplays": 0 } },
+        { "applied": false, "order": { "id": "ord_1", "customerId": "c-1", "currency": "USD", "lines": [{ "sku": "WIDGET", "quantity": 1, "unitPriceCents": 1299, "grossCents": 1299, "discountCents": 0, "netCents": 1299 }], "subtotalCents": 1299, "discountCents": 0, "taxCents": 107, "totalCents": 1406, "state": "reserved", "cancelReason": null, "version": 1, "createdAtMs": 1, "updatedAtMs": 2, "history": [{ "from": "pending", "to": "reserved", "reason": null, "eventId": "3f1c2a4e-0000-4000-8000-000000000001", "attempt": 1, "atMs": 2 }], "transitionReplays": 1 } }
+      ],
+      "404": [{ "error": "order_not_found" }],
+      "409": [{ "error": "state_conflict", "message": "order is cancelled, not pending", "state": "cancelled" }],
+      "422": [{ "error": "illegal_transition", "message": "pending -> shipped is not allowed", "state": "pending" }]
+    }
+  }
+}
