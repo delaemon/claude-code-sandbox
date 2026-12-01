@@ -117,7 +117,11 @@ test("worker crashes after the transition, before the ack: redelivery is a repla
   assert.equal(after.history[0]!.attempt, 1);
   const s = await drained();
   assert.equal(s.deadLettered, 0);
-  const processed = worker.events.find((e) => e.event === "processed" && e.outcome === "replay");
+  // The worker logs `processed` on stdout after it acks, so the order state and
+  // the drained queue can both be observed before the log line is read. A
+  // one-shot find here raced on CI's slower runners (docs/LEDGER.md row 5).
+  const processed = await waitFor("the restarted worker to log the replay", async () =>
+    worker.events.find((e) => e.event === "processed" && e.outcome === "replay"), 10_000);
   assert.ok(processed, "the restarted worker processed the redelivery");
   assert.equal(processed.attempt, 2);
 });
